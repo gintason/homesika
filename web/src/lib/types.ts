@@ -1010,3 +1010,38 @@ export interface EstateInfo {
   sort_order: number;
   updated_at: ISODateTime;
 }
+
+// ---- AI tenant management (backend/apps/leasing/tenancy.py) -----------------------------------------
+
+export type RenewalSuggestion = "ready" | "talk_first" | "review";
+/** GET /orgs/{org}/renewals/: active leases ending soon. The suggestion comes from fixed rules, not AI. */
+export interface RenewalRow {
+  lease: string;
+  tenant: string;
+  tenant_name: string;
+  tenant_phone: string;
+  unit: string;
+  property: string;
+  end_date: ISODate;
+  days_left: number;
+  rent_amount: Money;
+  rent_frequency: string;
+  currency: string;
+  owed: Money;
+  days_overdue: number;
+  charges_due_12m: number;
+  paid_on_time_12m: number;
+  paid_late_or_unpaid_12m: number;
+  suggestion: RenewalSuggestion;
+  last_notice_at: ISODateTime | null;
+}
+/** GET /orgs/{org}/tenancy-briefing/ */
+export interface TenancyBriefing {
+  summary: string;
+  priorities: string[];
+  written_by: "ai" | "template";
+}
+export interface RenewalDraft {
+  message: string;
+  written_by: "ai" | "template";
+}

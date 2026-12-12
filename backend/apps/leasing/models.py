@@ -155,3 +155,19 @@ class Charge(TimeStampedModel):
             self.status = self.Status.PART_PAID
         else:
             self.status = self.Status.OPEN
+
+
+class RenewalNotice(TimeStampedModel):
+    """A message a landlord sent a tenant about renewing (or not renewing) their lease. The AI may draft
+    it; a person always reads, edits and sends it."""
+
+    lease = models.ForeignKey(Lease, on_delete=models.CASCADE, related_name="renewal_notices")
+    sent_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    message = models.TextField(max_length=640)
+    proposed_rent = MoneyField(null=True, blank=True, help_text=_("Rent per period offered for the renewal."))
+    drafted_by_ai = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ("-created_at",)

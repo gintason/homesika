@@ -5261,6 +5261,120 @@ paths:
               schema:
                 $ref: '#/components/schemas/Lease'
           description: ''
+  /api/v1/orgs/{org_id}/leases/{id}/renewal-draft/:
+    post:
+      operationId: orgs_leases_renewal_draft_create
+      description: AI drafts a renewal message for a person to read and edit (a template
+        if AI is unavailable).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this lease.
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenewalDraftRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RenewalDraftRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RenewalDraftRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenewalDraft'
+          description: ''
+  /api/v1/orgs/{org_id}/leases/{id}/renewal-notices/:
+    get:
+      operationId: lease_renewal_notices_list
+      description: 'GET: notices sent for this lease. POST: send one to the tenant
+        by SMS (WhatsApp where enabled).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this lease.
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orgs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RenewalNotice'
+          description: ''
+    post:
+      operationId: orgs_leases_renewal_notices_create
+      description: 'GET: notices sent for this lease. POST: send one to the tenant
+        by SMS (WhatsApp where enabled).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this lease.
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenewalNoticeInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RenewalNoticeInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RenewalNoticeInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenewalNotice'
+          description: ''
   /api/v1/orgs/{org_id}/listings/:
     get:
       operationId: orgs_listings_list
@@ -6555,6 +6669,47 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/orgs/{org_id}/renewals/:
+    get:
+      operationId: orgs_renewals_list
+      description: |-
+        Active leases ending within ?days= (default 90, max 365), with what each tenant owes and a renewal
+        suggestion decided by fixed rules.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: days
+        schema:
+          type: integer
+        description: Look ahead this many days (default 90)
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - orgs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRenewalRowList'
+          description: ''
   /api/v1/orgs/{org_id}/security-reports/:
     get:
       operationId: orgs_security_reports_list
@@ -6875,6 +7030,29 @@ paths:
             text/csv:
               schema:
                 type: string
+          description: ''
+  /api/v1/orgs/{org_id}/tenancy-briefing/:
+    get:
+      operationId: orgs_tenancy_briefing_retrieve
+      description: 'This week''s tenancy briefing: facts from records; AI text only
+        if every number in it checks out.'
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orgs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Briefing'
           description: ''
   /api/v1/orgs/{org_id}/tenants/:
     get:
@@ -8954,6 +9132,26 @@ components:
       - min_amount
       - name
       - plans
+    Briefing:
+      type: object
+      properties:
+        facts:
+          type: object
+          additionalProperties: {}
+          description: Everything the text is based on, computed from records.
+        summary:
+          type: string
+        priorities:
+          type: array
+          items:
+            type: string
+        written_by:
+          $ref: '#/components/schemas/WrittenByEnum'
+      required:
+      - facts
+      - priorities
+      - summary
+      - written_by
     ByChannel:
       type: object
       properties:
@@ -12279,6 +12477,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Payment'
+    PaginatedRenewalRowList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RenewalRow'
     PaginatedSecurityReportList:
       type: object
       required:
@@ -13900,6 +14117,149 @@ components:
       - summary
       - urgency
       - where
+    RenewalDraft:
+      type: object
+      properties:
+        message:
+          type: string
+        written_by:
+          $ref: '#/components/schemas/WrittenByEnum'
+      required:
+      - message
+      - written_by
+    RenewalDraftRequest:
+      type: object
+      properties:
+        proposed_rent:
+          type: string
+          format: decimal
+          example: '1500000.00'
+          nullable: true
+    RenewalNotice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        lease:
+          type: string
+          format: uuid
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+        proposed_rent:
+          type: string
+          format: decimal
+          example: '1500000.00'
+          readOnly: true
+        drafted_by_ai:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - drafted_by_ai
+      - id
+      - lease
+      - message
+      - proposed_rent
+    RenewalNoticeInput:
+      type: object
+      properties:
+        message:
+          type: string
+          maxLength: 640
+        proposed_rent:
+          type: string
+          format: decimal
+          example: '1500000.00'
+          nullable: true
+        drafted_by_ai:
+          type: boolean
+          default: false
+      required:
+      - message
+    RenewalRow:
+      type: object
+      properties:
+        lease:
+          type: string
+          format: uuid
+        tenant:
+          type: string
+          format: uuid
+        tenant_name:
+          type: string
+        tenant_phone:
+          type: string
+        unit:
+          type: string
+        property:
+          type: string
+        end_date:
+          type: string
+          format: date
+        days_left:
+          type: integer
+          description: Negative when the lease has already passed its end date.
+        rent_amount:
+          type: string
+          format: decimal
+          example: '1500000.00'
+        rent_frequency:
+          type: string
+        currency:
+          type: string
+        owed:
+          type: string
+          format: decimal
+          example: '1500000.00'
+          description: Overdue balance on this lease now.
+        days_overdue:
+          type: integer
+        charges_due_12m:
+          type: integer
+        paid_on_time_12m:
+          type: integer
+        paid_late_or_unpaid_12m:
+          type: integer
+        suggestion:
+          allOf:
+          - $ref: '#/components/schemas/SuggestionEnum'
+          description: |-
+            Fixed rules: ready to renew, settle the balance first, or the manager should review.
+
+            * `ready` - ready
+            * `talk_first` - talk_first
+            * `review` - review
+        last_notice_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - charges_due_12m
+      - currency
+      - days_left
+      - days_overdue
+      - end_date
+      - last_notice_at
+      - lease
+      - owed
+      - paid_late_or_unpaid_12m
+      - paid_on_time_12m
+      - property
+      - rent_amount
+      - rent_frequency
+      - suggestion
+      - tenant
+      - tenant_name
+      - tenant_phone
+      - unit
     RentFrequencyEnum:
       enum:
       - monthly
@@ -14400,6 +14760,16 @@ components:
           maxLength: 4000
       required:
       - body
+    SuggestionEnum:
+      enum:
+      - ready
+      - talk_first
+      - review
+      type: string
+      description: |-
+        * `ready` - ready
+        * `talk_first` - talk_first
+        * `review` - review
     Tenant:
       type: object
       properties:

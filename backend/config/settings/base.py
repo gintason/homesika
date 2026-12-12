@@ -465,6 +465,10 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": crontab(hour=7, minute=41, day_of_week=1),  # Monday morning, Lagos time
         "options": {"queue": "default"},  # AI work never goes on the alerts queue
     },
+    "leasing-renewal-heads-up": {
+        "task": "apps.leasing.tasks.renewal_heads_up",
+        "schedule": crontab(hour=8, minute=37, day_of_week=1),
+    },
     "payments-rent-reminders": {
         "task": "apps.payments.tasks.send_rent_reminders",
         "schedule": crontab(hour=9, minute=3),  # TIME_ZONE (Lagos): a sensible hour to receive an SMS

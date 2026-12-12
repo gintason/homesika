@@ -18,7 +18,11 @@ export function HomeRedirect() {
   if (error || !data) {
     return (
       <div className="mx-auto max-w-md px-5 py-16">
-        <Banner tone="error" title={strings.errors.loadFailed} onRetry={() => void refetch()}>
+        <Banner
+          tone="error"
+          title={strings.errors.loadFailed}
+          onRetry={() => void refetch()}
+        >
           {errorText(error)}
         </Banner>
       </div>

@@ -2,7 +2,7 @@ from django.db.models import Prefetch, Q, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -13,13 +13,19 @@ from apps.core.money import to_major
 from apps.orgs.permissions import OrgScopedMixin
 from apps.properties.views import OrgContextMixin
 
-from . import services
+from . import services, tenancy
 from .models import Charge, Lease, TenantProfile
 from .serializers import (
+    BriefingSerializer,
     ChargeSerializer,
     EndLeaseSerializer,
     LeaseSerializer,
     MyLeaseSerializer,
+    RenewalDraftRequestSerializer,
+    RenewalDraftSerializer,
+    RenewalNoticeInputSerializer,
+    RenewalNoticeSerializer,
+    RenewalRowSerializer,
     TenantSerializer,
     WaiveSerializer,
 )
@@ -62,6 +68,11 @@ class LeaseViewSet(OrgScopedMixin, OrgContextMixin, viewsets.ModelViewSet):
     capabilities = {"list": "tenant.view", "retrieve": "tenant.view"}
     http_method_names = ["get", "post", "patch", "delete"]
     pagination_class = None
+
+    def required_capability(self) -> str:
+        if getattr(self, "action", None) == "renewal_notices" and self.request.method == "GET":
+            return "tenant.view"  # reading the history; sending needs lease.manage
+        return super().required_capability()
 
     def get_queryset(self):
         outstanding = Sum("charges__amount", filter=Q(charges__status__in=Charge.OUTSTANDING)) - Sum(
@@ -115,6 +126,44 @@ class LeaseViewSet(OrgScopedMixin, OrgContextMixin, viewsets.ModelViewSet):
             request=request,
         )
         return Response(self.get_serializer(self.get_queryset().get(pk=lease.pk)).data)
+
+    @extend_schema(request=RenewalDraftRequestSerializer, responses=RenewalDraftSerializer)
+    @action(detail=True, methods=["post"], url_path="renewal-draft")
+    def renewal_draft(self, request, *args, **kwargs):
+        """AI drafts a renewal message for a person to read and edit (a template if AI is unavailable)."""
+        s = RenewalDraftRequestSerializer(data=request.data, context={"currency": self.org.currency})
+        s.is_valid(raise_exception=True)
+        lease = self.get_object()
+        return Response(tenancy.draft_notice(lease, proposed_rent=s.validated_data.get("proposed_rent")))
+
+    @extend_schema(
+        methods=["get"],
+        request=None,
+        responses=RenewalNoticeSerializer(many=True),
+        operation_id="lease_renewal_notices_list",
+    )
+    @extend_schema(
+        methods=["post"], request=RenewalNoticeInputSerializer, responses={201: RenewalNoticeSerializer}
+    )
+    @action(detail=True, methods=["get", "post"], url_path="renewal-notices")
+    def renewal_notices(self, request, *args, **kwargs):
+        """GET: notices sent for this lease. POST: send one to the tenant by SMS (WhatsApp where enabled)."""
+        lease = self.get_object()
+        ctx = {"currency": self.org.currency}
+        if request.method == "GET":
+            return Response(RenewalNoticeSerializer(lease.renewal_notices.all(), many=True, context=ctx).data)
+        s = RenewalNoticeInputSerializer(data=request.data, context=ctx)
+        s.is_valid(raise_exception=True)
+        notice = tenancy.send_notice(lease, by=request.user, **s.validated_data)
+        audit.record(
+            "lease.renewal_notice",
+            actor=request.user,
+            organization=self.org,
+            obj=lease,
+            changes={"drafted_by_ai": notice.drafted_by_ai},
+            request=request,
+        )
+        return Response(RenewalNoticeSerializer(notice, context=ctx).data, status=201)
 
 
 class ChargeViewSet(OrgScopedMixin, OrgContextMixin, viewsets.ModelViewSet):
@@ -209,6 +258,35 @@ class ArrearsView(OrgScopedMixin, generics.GenericAPIView):
                 ],
             }
         )
+
+
+class RenewalsView(OrgScopedMixin, generics.GenericAPIView):
+    """Active leases ending within ?days= (default 90, max 365), with what each tenant owes and a renewal
+    suggestion decided by fixed rules."""
+
+    capabilities = {"get": "tenant.view"}
+
+    @extend_schema(
+        parameters=[OpenApiParameter("days", int, description="Look ahead this many days (default 90)")],
+        responses=RenewalRowSerializer(many=True),
+    )
+    def get(self, request, org_id):
+        try:
+            days = max(1, min(365, int(request.query_params.get("days", 90))))
+        except ValueError:
+            days = 90
+        rows = tenancy.renewals(self.org, days=days)
+        return Response(RenewalRowSerializer(rows, many=True, context={"currency": self.org.currency}).data)
+
+
+class TenancyBriefingView(OrgScopedMixin, generics.GenericAPIView):
+    """This week's tenancy briefing: facts from records; AI text only if every number in it checks out."""
+
+    capabilities = {"get": "payment.view"}
+
+    @extend_schema(responses=BriefingSerializer)
+    def get(self, request, org_id):
+        return Response(tenancy.briefing(self.org))
 
 
 class DashboardView(OrgScopedMixin, generics.GenericAPIView):

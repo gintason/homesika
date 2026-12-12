@@ -6,7 +6,7 @@ from apps.accounts.serializers import PhoneField
 from apps.core.serializers import MoneyField
 from apps.properties.models import Unit
 
-from .models import Charge, Lease, TenantProfile
+from .models import Charge, Lease, RenewalNotice, TenantProfile
 
 
 class TenantSerializer(serializers.ModelSerializer):
@@ -211,3 +211,61 @@ class MyLeaseSerializer(serializers.ModelSerializer):
             "currency",
             "status",
         )
+
+
+# ---- AI tenant management (apps/leasing/tenancy.py) -------------------------------------------------
+
+
+class RenewalRowSerializer(serializers.Serializer):
+    lease = serializers.UUIDField(source="lease.pk")
+    tenant = serializers.UUIDField(source="lease.tenant_id")
+    tenant_name = serializers.CharField()
+    tenant_phone = serializers.CharField()
+    unit = serializers.CharField()
+    property = serializers.CharField()
+    end_date = serializers.DateField()
+    days_left = serializers.IntegerField(help_text="Negative when the lease has already passed its end date.")
+    rent_amount = MoneyField()
+    rent_frequency = serializers.CharField()
+    currency = serializers.CharField()
+    owed = MoneyField(help_text="Overdue balance on this lease now.")
+    days_overdue = serializers.IntegerField()
+    charges_due_12m = serializers.IntegerField()
+    paid_on_time_12m = serializers.IntegerField()
+    paid_late_or_unpaid_12m = serializers.IntegerField()
+    suggestion = serializers.ChoiceField(
+        choices=["ready", "talk_first", "review"],
+        help_text="Fixed rules: ready to renew, settle the balance first, or the manager should review.",
+    )
+    last_notice_at = serializers.DateTimeField(allow_null=True)
+
+
+class BriefingSerializer(serializers.Serializer):
+    facts = serializers.DictField(help_text="Everything the text is based on, computed from records.")
+    summary = serializers.CharField()
+    priorities = serializers.ListField(child=serializers.CharField())
+    written_by = serializers.ChoiceField(choices=["ai", "template"])
+
+
+class RenewalDraftRequestSerializer(serializers.Serializer):
+    proposed_rent = MoneyField(required=False, allow_null=True, allow_zero=False)
+
+
+class RenewalDraftSerializer(serializers.Serializer):
+    message = serializers.CharField()
+    written_by = serializers.ChoiceField(choices=["ai", "template"])
+
+
+class RenewalNoticeInputSerializer(serializers.Serializer):
+    message = serializers.CharField(max_length=640)
+    proposed_rent = MoneyField(required=False, allow_null=True, allow_zero=False)
+    drafted_by_ai = serializers.BooleanField(default=False)
+
+
+class RenewalNoticeSerializer(serializers.ModelSerializer):
+    proposed_rent = MoneyField(read_only=True)
+
+    class Meta:
+        model = RenewalNotice
+        fields = ("id", "lease", "message", "proposed_rent", "drafted_by_ai", "created_at")
+        read_only_fields = fields

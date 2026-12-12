@@ -2,7 +2,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { Banner, Button, Logo, PhoneInput, Select, TextArea, TextField, optionsFrom } from "../../components";
+import {
+  Banner,
+  Button,
+  Logo,
+  PhoneInput,
+  Select,
+  TextArea,
+  TextField,
+  optionsFrom,
+} from "../../components";
 import { strings } from "../../i18n";
 import { api } from "../../lib/api";
 import { useForm } from "../../lib/form";
@@ -17,14 +26,23 @@ export function CreateOrg() {
   const qc = useQueryClient();
   const { data: orgs } = useMyOrgs();
   const [busy, setBusy] = useState(false);
-  const form = useForm({ name: "", kind: "landlord", phone_number: "", email: "", address: "" });
+  const form = useForm({
+    name: "",
+    kind: "landlord",
+    phone_number: "",
+    email: "",
+    address: "",
+  });
   const v = form.values;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const ok = form.validate({
       name: v.name.trim() ? undefined : strings.common.required,
-      phone_number: !v.phone_number || isValidNigerianPhone(v.phone_number) ? undefined : strings.fields.phoneInvalid,
+      phone_number:
+        !v.phone_number || isValidNigerianPhone(v.phone_number)
+          ? undefined
+          : strings.fields.phoneInvalid,
     });
     if (!ok) return;
     setBusy(true);
@@ -53,7 +71,10 @@ export function CreateOrg() {
         <div className="mx-auto flex max-w-xl items-center justify-between">
           <Logo inverse />
           {orgs && orgs.length > 0 && (
-            <Link to="/" className="min-h-touch content-center px-2 text-base font-medium text-white underline underline-offset-4">
+            <Link
+              to="/"
+              className="min-h-touch content-center px-2 text-base font-medium text-white underline underline-offset-4"
+            >
               {strings.common.cancel}
             </Link>
           )}
@@ -61,12 +82,24 @@ export function CreateOrg() {
       </header>
       <main className="mx-auto max-w-xl px-5 py-8">
         <div className="rounded-lg bg-surface-card p-6 shadow-md ring-1 ring-surface-line">
-          <h1 className="font-display text-2xl font-bold text-primary-800">{t.createTitle}</h1>
+          <h1 className="font-display text-2xl font-bold text-primary-800">
+            {t.createTitle}
+          </h1>
           <p className="mt-2 text-base text-ink-600">{t.createIntro}</p>
           <form onSubmit={submit} noValidate className="mt-6 space-y-4">
             {form.formError && <Banner tone="error">{form.formError}</Banner>}
-            <TextField label={t.name} hint={t.nameHint} required autoFocus {...form.text("name")} />
-            <Select label={t.kind} options={optionsFrom(t.kinds, ["platform"])} {...form.text("kind")} />
+            <TextField
+              label={t.name}
+              hint={t.nameHint}
+              required
+              autoFocus
+              {...form.text("name")}
+            />
+            <Select
+              label={t.kind}
+              options={optionsFrom(t.kinds, ["platform"])}
+              {...form.text("kind")}
+            />
             <PhoneInput
               label={t.phone}
               optional
@@ -74,8 +107,18 @@ export function CreateOrg() {
               onChange={(x) => form.set("phone_number", x)}
               error={form.errors.phone_number}
             />
-            <TextField label={t.email} type="email" optional {...form.text("email")} />
-            <TextArea label={strings.fields.address} optional rows={2} {...form.text("address")} />
+            <TextField
+              label={t.email}
+              type="email"
+              optional
+              {...form.text("email")}
+            />
+            <TextArea
+              label={strings.fields.address}
+              optional
+              rows={2}
+              {...form.text("address")}
+            />
             <Button type="submit" fullWidth loading={busy}>
               {strings.common.create}
             </Button>

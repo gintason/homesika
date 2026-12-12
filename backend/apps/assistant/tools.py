@@ -299,6 +299,35 @@ def list_arrears(p: Principal, ctx, organization_id: str) -> dict:
     }
 
 
+def list_renewals(p: Principal, ctx, organization_id: str, days: int) -> dict:
+    from apps.leasing import tenancy
+
+    org = _org(p, organization_id, "tenant.view")
+    days = max(1, min(365, int(days or 90)))
+    show_money = p.can(organization_id, "payment.view")
+    rows = tenancy.renewals(org, days=days)
+    return {
+        "organization": org.name,
+        "today": str(_today()),
+        "leases_ending": [
+            {
+                "tenant": r["tenant_name"],
+                "unit": f"{r['unit']}, {r['property']}",
+                "lease_ends": str(r["end_date"]),
+                "days_left": r["days_left"],
+                "owes_now": (money(r["owed"], org.currency) if show_money else "not visible to your role"),
+                "paid_late_or_unpaid_last_12_months": r["paid_late_or_unpaid_12m"],
+                "suggestion": r["suggestion"],
+                "renewal_notice_sent": bool(r["last_notice_at"]),
+            }
+            for r in rows
+        ],
+        "note": "suggestion is decided by Homesika's rules: ready = offer a renewal, talk_first = settle "
+        "what they owe first, review = the manager decides. Renewal messages are drafted and sent from "
+        "Renewals.",
+    }
+
+
 def find_tenant(p: Principal, ctx, organization_id: str, query: str) -> dict:
     org = _org(p, organization_id, "tenant.view")
     q = query.strip()
@@ -1210,6 +1239,14 @@ TOOLS: list[Tool] = [
         {"organization_id": ORG},
         STAFF_ROLES,
         list_arrears,
+    ),
+    Tool(
+        "list_renewals",
+        "Leases ending in the next `days` days (default 90), with what each tenant owes, how often they "
+        "paid late, and Homesika's renewal suggestion.",
+        {"organization_id": ORG, "days": {"type": "integer"}},
+        STAFF_ROLES,
+        list_renewals,
     ),
     Tool(
         "find_tenant",

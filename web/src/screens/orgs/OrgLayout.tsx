@@ -2,7 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Outlet, useNavigate, useParams } from "react-router";
 
-import { AppShell, Banner, EmptyState, ButtonLink, LoadingBlock, type NavItem } from "../../components";
+import {
+  AppShell,
+  Banner,
+  EmptyState,
+  ButtonLink,
+  LoadingBlock,
+  type NavItem,
+} from "../../components";
 import { fmt, strings } from "../../i18n";
 import { api, errorText } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -19,8 +26,13 @@ const NAV: Array<{ path: string; label: string; cap: Capability }> = [
   { path: "leases", label: strings.nav.leases, cap: "tenant.view" },
   { path: "charges", label: strings.nav.charges, cap: "tenant.view" },
   { path: "arrears", label: strings.nav.arrears, cap: "tenant.view" },
+  { path: "renewals", label: strings.nav.renewals, cap: "tenant.view" },
   { path: "payments", label: strings.nav.payments, cap: "payment.view" },
-  { path: "payment-links", label: strings.nav.paymentLinks, cap: "payment.view" },
+  {
+    path: "payment-links",
+    label: strings.nav.paymentLinks,
+    cap: "payment.view",
+  },
   { path: "inbox", label: strings.nav.inbox, cap: "inbox.view" },
   { path: "repairs", label: strings.nav.repairs, cap: "maintenance.view" },
   { path: "estates", label: strings.nav.estates, cap: "estate.view" },
@@ -38,11 +50,17 @@ const NAV: Array<{ path: string; label: string; cap: Capability }> = [
 const ESCALATED_POLL_MS = 60_000;
 
 /** Conversations with an open escalation, for the Inbox nav badge ("20+" past one page). */
-function useEscalatedCount(orgId: string, enabled: boolean): string | undefined {
+function useEscalatedCount(
+  orgId: string,
+  enabled: boolean,
+): string | undefined {
   const q = useQuery({
     queryKey: orgKey(orgId, "/conversations/", "escalated-count"),
     queryFn: ({ signal }) =>
-      api<Paginated<Conversation>>(`/orgs/${orgId}/conversations/`, { query: { escalated: 1, page_size: 20 }, signal }),
+      api<Paginated<Conversation>>(`/orgs/${orgId}/conversations/`, {
+        query: { escalated: 1, page_size: 20 },
+        signal,
+      }),
     enabled,
     refetchInterval: ESCALATED_POLL_MS,
   });
@@ -81,7 +99,11 @@ export function OrgLayout() {
   if (error || !orgs) {
     return (
       <div className="mx-auto max-w-md px-5 py-16">
-        <Banner tone="error" title={strings.errors.loadFailed} onRetry={() => void refetch()}>
+        <Banner
+          tone="error"
+          title={strings.errors.loadFailed}
+          onRetry={() => void refetch()}
+        >
           {errorText(error)}
         </Banner>
       </div>
@@ -90,7 +112,11 @@ export function OrgLayout() {
   if (!ctx) {
     return (
       <div className="mx-auto max-w-xl px-5 py-16">
-        <EmptyState title={strings.errors.notFound} body={strings.orgs.notFound} action={<ButtonLink to="/">{strings.notFound.home}</ButtonLink>} />
+        <EmptyState
+          title={strings.errors.notFound}
+          body={strings.orgs.notFound}
+          action={<ButtonLink to="/">{strings.notFound.home}</ButtonLink>}
+        />
       </div>
     );
   }
@@ -98,7 +124,12 @@ export function OrgLayout() {
   const nav: NavItem[] = NAV.filter((n) => ctx.can(n.cap)).map((n) => ({
     to: `${ctx.base}/${n.path}`,
     label: n.label,
-    ...(n.path === "inbox" && escalated ? { badge: escalated, badgeLabel: fmt(strings.nav.inboxCount, { count: escalated }) } : {}),
+    ...(n.path === "inbox" && escalated
+      ? {
+          badge: escalated,
+          badgeLabel: fmt(strings.nav.inboxCount, { count: escalated }),
+        }
+      : {}),
   }));
 
   return (
@@ -108,7 +139,11 @@ export function OrgLayout() {
         orgs={orgs.map((o) => ({ id: o.id, name: o.name }))}
         currentOrgId={ctx.org.id}
         createOrgHref="/orgs/new"
-        onSwitchOrg={(idOrHref) => navigate(idOrHref.startsWith("/") ? idOrHref : `/orgs/${idOrHref}/dashboard`)}
+        onSwitchOrg={(idOrHref) =>
+          navigate(
+            idOrHref.startsWith("/") ? idOrHref : `/orgs/${idOrHref}/dashboard`,
+          )
+        }
         userName={user ? `${user.first_name} ${user.last_name}`.trim() : ""}
         onSignOut={() => {
           void signOut().then(() => navigate("/signin", { replace: true }));
@@ -117,7 +152,10 @@ export function OrgLayout() {
       >
         <Outlet />
       </AppShell>
-      <AssistantPanel open={assistantOpen} onClose={() => setAssistantOpen(false)} />
+      <AssistantPanel
+        open={assistantOpen}
+        onClose={() => setAssistantOpen(false)}
+      />
     </OrgContext.Provider>
   );
 }

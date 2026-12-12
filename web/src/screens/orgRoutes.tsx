@@ -2,6 +2,7 @@ import { Navigate, Route } from "react-router";
 
 import { Analytics } from "./analytics/Analytics";
 import { Arrears } from "./charges/Arrears";
+import { Renewals } from "./renewals/Renewals";
 import { ConversationView } from "./inbox/ConversationView";
 import { InboxList } from "./inbox/InboxList";
 import { LeadsList } from "./leads/LeadsList";
@@ -57,6 +58,7 @@ export const orgRoutes = (
     <Route path="leases/:leaseId" element={<LeaseDetail />} />
     <Route path="charges" element={<ChargesList />} />
     <Route path="arrears" element={<Arrears />} />
+    <Route path="renewals" element={<Renewals />} />
     <Route path="payments" element={<PaymentsList />} />
     <Route path="payments/new" element={<RecordPayment />} />
     <Route path="payments/:paymentId" element={<PaymentDetail />} />

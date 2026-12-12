@@ -16,6 +16,8 @@ router.register("charges", views.ChargeViewSet, basename="charge")
 org_urls = [
     path("arrears/", views.ArrearsView.as_view(), name="arrears"),
     path("dashboard/", views.DashboardView.as_view(), name="dashboard"),
+    path("renewals/", views.RenewalsView.as_view(), name="renewals"),
+    path("tenancy-briefing/", views.TenancyBriefingView.as_view(), name="tenancy-briefing"),
     *router.urls,
 ]
 
