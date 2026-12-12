@@ -270,7 +270,7 @@ export function AppShell({
           <div className="flex h-16 items-center px-5">
             <Logo inverse />
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:rgba(255,255,255,0.15)_transparent] [scrollbar-width:thin]">
+          <div className="min-h-0 flex-1 overflow-y-auto nav-scroll">
             {sidebar("desktop")}
           </div>
         </div>
@@ -293,7 +293,7 @@ export function AppShell({
       {menuOpen && (
         <div
           id="mobile-menu"
-          className="fixed inset-x-0 bottom-0 top-16 z-30 overflow-y-auto bg-gradient-to-b from-primary-800 to-primary-900 pt-4 lg:hidden"
+          className="fixed inset-x-0 bottom-0 top-16 z-30 overflow-y-auto nav-scroll bg-gradient-to-b from-primary-800 to-primary-900 pt-4 lg:hidden"
         >
           {sidebar("mobile", () => setMenuOpen(false))}
         </div>

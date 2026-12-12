@@ -16,3 +16,32 @@ html {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 }
+
+/* Sidebar menu: an always-visible scrollbar (macOS hides overlay scrollbars unless they're styled). */
+.nav-scroll {
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+}
+.nav-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+.nav-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.06);
+}
+.nav-scroll::-webkit-scrollbar-thumb {
+  background: var(--hs-color-primary-400);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+.nav-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--hs-color-sky-300);
+  background-clip: padding-box;
+}
+/* Firefox (no ::-webkit-scrollbar): standard properties. */
+@supports not selector(::-webkit-scrollbar) {
+  .nav-scroll {
+    scrollbar-width: auto;
+    scrollbar-color: var(--hs-color-primary-400) rgba(255, 255, 255, 0.06);
+  }
+}
