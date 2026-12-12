@@ -1,11 +1,11 @@
 import Constants from "expo-constants";
 import * as Device from "expo-device";
-import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
 import { pushApi } from "@/api";
 import { IOS_CRITICAL_ALERTS } from "@/config";
 
+import { notifications } from "./notifications";
 import { deleteSecure, getSecure, setSecure } from "./secure";
 
 /**
@@ -13,7 +13,7 @@ import { deleteSecure, getSecure, setSecure } from "./secure";
  * Two Android channels: "alerts" (panic alerts: loudest, shows on the lock screen) and "default".
  */
 export function configureNotifications() {
-  Notifications.setNotificationHandler({
+  notifications()?.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
       shouldShowList: true,
@@ -23,7 +23,7 @@ export function configureNotifications() {
   });
 }
 
-async function setupChannels(names: { alerts: string; updates: string }) {
+async function setupChannels(Notifications: NonNullable<ReturnType<typeof notifications>>, names: { alerts: string; updates: string }) {
   if (Platform.OS !== "android") return;
   await Notifications.setNotificationChannelAsync("alerts", {
     name: names.alerts,
@@ -49,8 +49,10 @@ export type PushResult = "registered" | "denied" | "unavailable";
 /** Ask once after sign-in; register this phone's token with the server. Never throws. */
 export async function registerForPush(names: { alerts: string; updates: string }): Promise<PushResult> {
   try {
+    const Notifications = notifications();
+    if (!Notifications) return "unavailable"; // Expo Go on Android: no push (SMS still reaches the person)
     if (!Device.isDevice) return "unavailable"; // simulators can't receive pushes
-    await setupChannels(names);
+    await setupChannels(Notifications, names);
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== "granted")
       status = (

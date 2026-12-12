@@ -1,10 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
-import * as Notifications from "expo-notifications";
 import { router, type Href } from "expo-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import { alertsApi } from "@/api";
+import { notifications } from "@/lib/notifications";
 import { configureNotifications, registerForPush, routeFor, type PushData } from "@/lib/push";
 
 import { keys } from "./queries";
@@ -29,6 +29,8 @@ export function usePushNotifications() {
       if (data.type === "announcement") void qc.invalidateQueries({ queryKey: keys.estates });
       if (data.type === "gate") void qc.invalidateQueries({ queryKey: keys.passes });
     };
+    const Notifications = notifications();
+    if (!Notifications) return;
     const received = Notifications.addNotificationReceivedListener((n) => seen((n.request.content.data ?? {}) as PushData));
     const tapped = Notifications.addNotificationResponseReceivedListener((r) => {
       const data = (r.notification.request.content.data ?? {}) as PushData;
