@@ -2,14 +2,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Button, Screen, Text } from "@/components";
 import { LANGUAGES } from "@/i18n";
 import { useSession } from "@/store/session";
 import tokens from "@/theme/tokens";
 
-const logo = require("../../../assets/homesika-logo.jpg");
+const logo = require("../../../assets/homesika-logo.png");
 
 export default function Welcome() {
   const { t } = useTranslation();
@@ -26,8 +26,8 @@ export default function Welcome() {
       }
     >
       <View className="flex-1 justify-center gap-7">
-        <View className="items-center rounded-xl border border-surface-line bg-surface-card px-6 py-5 shadow-sm">
-          <Image source={logo} style={{ width: 200, height: 110 }} contentFit="contain" accessibilityLabel="Homesika" />
+        <View className="items-center">
+          <Image source={logo} style={{ width: 220, height: 161 }} contentFit="contain" accessibilityLabel="Homesika" />
         </View>
         <View className="gap-2">
           <Text variant="title" className="text-center text-primary-800" accessibilityRole="header">
@@ -52,17 +52,24 @@ export default function Welcome() {
             </View>
           ))}
         </View>
-        <View className="flex-row justify-center gap-2" accessibilityRole="radiogroup">
-          {LANGUAGES.map((l) => (
-            <Button
-              key={l.code}
-              title={t(`language.${l.code}`)}
-              variant={language === l.code ? "primary" : "ghost"}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: language === l.code }}
-              onPress={() => setLanguage(l.code)}
-            />
-          ))}
+        <View className="flex-row self-center rounded-pill border border-surface-line bg-surface-muted p-1" accessibilityRole="radiogroup">
+          {LANGUAGES.map((l) => {
+            const selected = language === l.code;
+            return (
+              <Pressable
+                key={l.code}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={t(`language.${l.code}`)}
+                onPress={() => setLanguage(l.code)}
+                className={`min-h-11 min-w-[112px] items-center justify-center rounded-pill px-4 ${selected ? "bg-primary-700" : "bg-transparent"}`}
+              >
+                <Text variant="label" className={`text-sm ${selected ? "text-white" : "text-ink-600"}`}>
+                  {t(`language.${l.code}`)}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       </View>
     </Screen>

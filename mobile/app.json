@@ -5,7 +5,7 @@
     "scheme": "homesika",
     "version": "0.1.0",
     "orientation": "portrait",
-    "icon": "./assets/homesika-logo.jpg",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.homesika.app",
@@ -18,7 +18,11 @@
     },
     "android": {
       "package": "com.homesika.app",
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      }
     },
     "plugins": [
       "expo-router",
@@ -26,8 +30,8 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/homesika-logo.jpg",
-          "imageWidth": 220,
+          "image": "./assets/splash-logo.png",
+          "imageWidth": 240,
           "resizeMode": "contain",
           "backgroundColor": "#FFFFFF"
         }

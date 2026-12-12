@@ -8,7 +8,7 @@ import { Text } from "./Text";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive";
 
 const STYLES: Record<ButtonVariant, { box: string; text: string; spinner: string }> = {
-  primary: { box: "bg-primary-600 shadow-sm active:bg-primary-800", text: "text-white", spinner: "#FFFFFF" },
+  primary: { box: "bg-primary-600 active:bg-primary-800", text: "text-white", spinner: "#FFFFFF" },
   secondary: {
     box: "border border-primary-200 bg-white active:bg-primary-50",
     text: "text-primary-700",

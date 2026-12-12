@@ -14,6 +14,7 @@ import { formatDate } from "@/lib/date";
 import { formatKobo } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import { useSession } from "@/store/session";
+import { elevation } from "@/theme/elevation";
 import tokens from "@/theme/tokens";
 
 /** "My rent": what I owe, what's overdue, what's next, and one tap to pay each landlord. */
@@ -268,7 +269,8 @@ function Shortcuts({ hasHome }: { hasHome: boolean }) {
             onPress={i.go}
             accessibilityRole="button"
             accessibilityLabel={i.label}
-            className="min-h-[96px] min-w-[44%] flex-1 basis-[44%] items-start justify-between gap-3 rounded-xl border border-surface-line bg-surface-card p-4 shadow-sm active:bg-primary-50"
+            className="min-h-[96px] min-w-[44%] flex-1 basis-[44%] items-start justify-between gap-3 rounded-xl border border-surface-line bg-surface-card p-4 active:bg-primary-50"
+            style={elevation.sm}
           >
             <View className="h-10 w-10 items-center justify-center rounded-lg bg-primary-50">
               <Ionicons name={i.icon} size={20} color={tokens.color.primary[600]} />
