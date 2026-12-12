@@ -328,6 +328,34 @@ def list_renewals(p: Principal, ctx, organization_id: str, days: int) -> dict:
     }
 
 
+def income_expenditure_report(p: Principal, ctx, organization_id: str, period) -> dict:
+    from apps.accounting import income_expenditure as ie
+
+    org = _org(p, organization_id, "report.view")
+    try:
+        span = ie.parse_period(period or "", _today())
+    except Exception as exc:  # noqa: BLE001 - a ValidationError with a friendly message
+        raise ToolError("Use a month like 2026-10, a quarter like 2026-Q3, or a year like 2026.") from exc
+    r = ie.build(org, span)
+
+    def m(v):
+        return money(v, org.currency)
+
+    return {
+        "organization": org.name,
+        "period": r["period"]["label"],
+        "basis": "cash received and spent in the period",
+        "income": {k: m(v) for k, v in r["income"].items()},
+        "expenditure": {k: m(v) for k, v in r["expenditure"].items()},
+        "total_income": m(r["total_income"]),
+        "total_expenditure": m(r["total_expenditure"]),
+        "surplus_or_deficit": m(r["surplus"]),
+        "still_owed_at_end": m(r["outstanding_at_end"]),
+        "previous_period": {k: m(v) for k, v in r["previous"].items()},
+        "full_report": "Reports > Income & expenditure (with CSV download)",
+    }
+
+
 def find_tenant(p: Principal, ctx, organization_id: str, query: str) -> dict:
     org = _org(p, organization_id, "tenant.view")
     q = query.strip()
@@ -1247,6 +1275,14 @@ TOOLS: list[Tool] = [
         {"organization_id": ORG, "days": {"type": "integer"}},
         STAFF_ROLES,
         list_renewals,
+    ),
+    Tool(
+        "income_expenditure_report",
+        "Income and expenditure for a month (2026-10), quarter (2026-Q3) or year (2026); null period means "
+        "last month. Cash basis, by source and category, with the previous period for comparison.",
+        {"organization_id": ORG, "period": NULL_STR},
+        STAFF_ROLES,
+        income_expenditure_report,
     ),
     Tool(
         "find_tenant",

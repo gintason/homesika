@@ -4728,6 +4728,57 @@ paths:
               schema:
                 $ref: '#/components/schemas/GateCheck'
           description: ''
+  /api/v1/orgs/{org_id}/income-expenditure/:
+    get:
+      operationId: orgs_income_expenditure_retrieve
+      description: |-
+        GET /orgs/{id}/income-expenditure/?period=2026-10|2026-Q3|2026[&estate=|&property=][&export=csv]
+
+        Cash received and spent in the period, by source and by category, compared with the previous period;
+        plus a commentary the AI writes from those figures (used only if every number in it checks out).
+      parameters:
+      - in: query
+        name: estate
+        schema:
+          type: string
+        description: Only this estate
+      - in: query
+        name: export
+        schema:
+          type: string
+          enum:
+          - csv
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: period
+        schema:
+          type: string
+        description: 2026-10 (month), 2026-Q3 (quarter) or 2026 (year)
+      - in: query
+        name: property
+        schema:
+          type: string
+        description: Only this property
+      tags:
+      - orgs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            text/csv:
+              schema:
+                type: string
+          description: ''
   /api/v1/orgs/{org_id}/kb-articles/:
     get:
       operationId: orgs_kb_articles_list

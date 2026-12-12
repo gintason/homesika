@@ -60,6 +60,11 @@ def structured(
         call.note = f"unavailable: {exc}"[:120]
         call.save()
         return None
+    except Exception as exc:  # noqa: BLE001 - an AI fault must never break the feature; callers fall back
+        logger.exception("AI call failed (%s)", purpose)
+        call.note = f"error: {type(exc).__name__}"[:120]
+        call.save()
+        return None
     call.model, call.latency_ms = resp.model, resp.latency_ms
     call.input_tokens, call.output_tokens, call.cost_usd = (
         resp.input_tokens,

@@ -1045,3 +1045,28 @@ export interface RenewalDraft {
   message: string;
   written_by: "ai" | "template";
 }
+
+/** GET /orgs/{org}/income-expenditure/: cash received and spent in the period, with AI (number-checked) commentary. */
+export interface IncomeExpenditure {
+  organization: string;
+  scope: string | null;
+  period: { start: ISODate; end: ISODate; label: string };
+  previous_period: { start: ISODate; end: ISODate };
+  currency: string;
+  income: Record<string, Money>;
+  expenditure: Record<string, Money>;
+  total_income: Money;
+  total_expenditure: Money;
+  surplus: Money;
+  billed_in_period: Money;
+  billed_paid_so_far: Money;
+  collection_rate: number | null;
+  outstanding_at_end: Money;
+  previous: { total_income: Money; total_expenditure: Money; surplus: Money };
+  commentary: {
+    summary: string;
+    highlights: string[];
+    watch: string[];
+    written_by: "ai" | "template";
+  };
+}

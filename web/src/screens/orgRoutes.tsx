@@ -32,6 +32,7 @@ import { RepairDetail } from "./repairs/RepairDetail";
 import { RepairsList } from "./repairs/RepairsList";
 import { PropertyDetail } from "./properties/PropertyDetail";
 import { PropertyForm } from "./properties/PropertyForm";
+import { IncomeExpenditure } from "./reports/IncomeExpenditure";
 import { Statement } from "./reports/Statement";
 import { HelpArticles } from "./settings/HelpArticles";
 import { Settings } from "./settings/Settings";
@@ -68,6 +69,7 @@ export const orgRoutes = (
     <Route path="expenses/new" element={<ExpenseForm />} />
     <Route path="expenses/:expenseId/edit" element={<ExpenseForm />} />
     <Route path="statement" element={<Statement />} />
+    <Route path="income-expenditure" element={<IncomeExpenditure />} />
     <Route path="analytics" element={<Analytics />} />
     <Route path="settings" element={<Settings />} />
     <Route path="settings/help-articles" element={<HelpArticles />} />

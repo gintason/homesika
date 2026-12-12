@@ -58,3 +58,13 @@ def test_numbers_guard():
     assert not ai.numbers_ok("4 tenants owe ₦440,000.", allowed)  # invented count
     assert not ai.numbers_ok("They owe ₦450,000.", allowed)  # invented amount
     assert ai.numbers_ok("Reply within 1 hour.", allowed, small_ok=1)
+
+
+def test_unexpected_client_error_means_fallback(monkeypatch):
+    class Broken:
+        def create(self, **kw):
+            raise RuntimeError("boom")
+
+    monkeypatch.setattr(llm, "client", lambda: Broken())
+    assert ai.structured(purpose="t", system="s", data="d", schema=SCHEMA) is None
+    assert AiCall.objects.get().note == "error: RuntimeError"

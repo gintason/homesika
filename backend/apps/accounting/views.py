@@ -5,7 +5,7 @@ from datetime import date
 from django.http import HttpResponse
 from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import permissions, serializers, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -16,7 +16,7 @@ from apps.core.money import to_major
 from apps.orgs.permissions import OrgScopedMixin
 from apps.properties.views import OrgContextMixin
 
-from . import analytics, statements
+from . import analytics, income_expenditure, statements
 from .models import Expense
 from .serializers import ExpenseSerializer
 
@@ -298,3 +298,91 @@ class PlatformMetricsView(APIView):
         q = AnalyticsQuery(data=request.query_params)
         q.is_valid(raise_exception=True)
         return Response(_money(analytics.platform(months=q.validated_data["months"])))
+
+
+# ---- Income and expenditure (AI financial reporting) ---------------------------------------------
+
+
+class IncomeExpenditureView(OrgScopedMixin, APIView):
+    """GET /orgs/{id}/income-expenditure/?period=2026-10|2026-Q3|2026[&estate=|&property=][&export=csv]
+
+    Cash received and spent in the period, by source and by category, compared with the previous period;
+    plus a commentary the AI writes from those figures (used only if every number in it checks out)."""
+
+    capabilities = {"get": "report.view"}
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("period", str, description="2026-10 (month), 2026-Q3 (quarter) or 2026 (year)"),
+            OpenApiParameter("estate", str, description="Only this estate"),
+            OpenApiParameter("property", str, description="Only this property"),
+            OpenApiParameter("export", str, enum=["csv"]),
+        ],
+        responses={200: OpenApiTypes.OBJECT, (200, "text/csv"): OpenApiTypes.STR},
+    )
+    def get(self, request, *args, **kwargs):
+        from django.shortcuts import get_object_or_404
+
+        from apps.estates.models import Estate
+        from apps.properties.models import Property
+
+        p = request.query_params
+        span = income_expenditure.parse_period(p.get("period", ""), timezone.localdate())
+        estate = get_object_or_404(Estate, pk=p["estate"], organization=self.org) if p.get("estate") else None
+        prop = None
+        if p.get("property") and not estate:
+            prop = get_object_or_404(Property, pk=p["property"], organization=self.org).pk
+        report = income_expenditure.build(self.org, span, estate=estate, property_id=prop)
+        ccy = report["currency"]
+        if p.get("export") == "csv":
+            return _ie_csv(report, ccy)
+
+        def m(v):
+            return str(to_major(v, ccy))
+
+        return Response(
+            {
+                **report,
+                "income": {k: m(v) for k, v in report["income"].items()},
+                "expenditure": {k: m(v) for k, v in report["expenditure"].items()},
+                **{
+                    k: m(report[k])
+                    for k in (
+                        "total_income",
+                        "total_expenditure",
+                        "surplus",
+                        "billed_in_period",
+                        "billed_paid_so_far",
+                        "outstanding_at_end",
+                    )
+                },
+                "previous": {k: m(v) for k, v in report["previous"].items()},
+                "commentary": income_expenditure.commentary(self.org, report),
+            }
+        )
+
+
+def _ie_csv(r: dict, ccy: str) -> HttpResponse:
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    title = r["scope"] or r["organization"]
+    w.writerow([f"{title}: income and expenditure", r["period"]["label"], f"Currency: {ccy}"])
+    w.writerow([])
+    w.writerow(["Income", "Amount"])
+    for k, v in r["income"].items():
+        w.writerow([k, to_major(v, ccy)])
+    w.writerow(["Total income", to_major(r["total_income"], ccy)])
+    w.writerow([])
+    w.writerow(["Expenditure", "Amount"])
+    for k, v in r["expenditure"].items():
+        w.writerow([k, to_major(v, ccy)])
+    w.writerow(["Total expenditure", to_major(r["total_expenditure"], ccy)])
+    w.writerow([])
+    w.writerow(["Surplus (deficit)", to_major(r["surplus"], ccy)])
+    w.writerow(["Still owed at end of period", to_major(r["outstanding_at_end"], ccy)])
+    w.writerow(["Previous period income", to_major(r["previous"]["total_income"], ccy)])
+    w.writerow(["Previous period expenditure", to_major(r["previous"]["total_expenditure"], ccy)])
+    slug = r["period"]["label"].replace(" ", "-").lower()
+    resp = HttpResponse(buf.getvalue(), content_type="text/csv")
+    resp["Content-Disposition"] = f'attachment; filename="income-expenditure-{slug}.csv"'
+    return resp
