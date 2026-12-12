@@ -190,6 +190,33 @@ Push: `POST` / `DELETE /me/push-devices/` `{token: "ExponentPushToken[…]", pla
 Bill orders now include `fee_waived` (a free service fee from an invite) and `intl` (country and
 network, for airtime abroad).
 
+## Phase 7: AI features [built]
+
+The model reads and writes; code decides. Every AI call falls back to fixed rules or standard
+wording when AI is off, unavailable or fails a check. See `ASSISTANT.md` section 8.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET/POST/PATCH/DELETE | `/orgs/{org}/estate-info/?estate=` | The estate's rules, how to pay dues, services and contacts (`estate.view` / `estate.manage`) |
+| GET | `/me/estates/info/?estate=` | Published estate information, for residents |
+| POST | `/me/security-reports/` | A resident reports a security concern (not an emergency): `{estate, description, location?, danger_now}`. Rules triage at once, then AI triage in the background (may only raise urgency) |
+| GET | `/me/security-reports/` | My reports, with status and `call_police` advice |
+| GET | `/orgs/{org}/security-reports/?status=&estate=` | Reports for the security desk, most urgent first (`security.view`) |
+| POST | `/orgs/{org}/security-reports/{id}/acknowledge/` · `resolve/` · `dismiss/` | `{note}` (required to resolve or dismiss) (`security.respond`) |
+| GET | `/orgs/{org}/alerts/digest/?days=7&estate=` | Counts from records plus a summary checked against them (`security.view`). Also sent to staff every Monday |
+| GET | `/orgs/{org}/renewals/?days=90` | Leases ending soon: owed, days overdue, 12-month payment record, rule-based suggestion (`tenant.view`) |
+| GET | `/orgs/{org}/tenancy-briefing/` | Rent, arrears and renewals in a few sentences (`payment.view`) |
+| POST | `/orgs/{org}/leases/{id}/renewal-draft/` | `{proposed_rent?}` → a draft renewal notice; a person edits and sends it (`lease.manage`) |
+| GET/POST | `/orgs/{org}/leases/{id}/renewal-notices/` | Notices sent; POST `{message, proposed_rent?, drafted_by_ai}` sends one by SMS/WhatsApp (`tenant.view` / `lease.manage`) |
+| POST | `/me/tickets/triage/` | `{description}` → suggested category, priority, title and safety tip (throttled `ai_suggest`) |
+| POST | `/me/tickets/estate-fault/` | A verified resident reports a fault in the estate's common areas; triaged automatically |
+| GET | `/orgs/{org}/income-expenditure/?period=2026-10\|2026-Q3\|2026&estate=&property=&export=csv` | Cash in and out by source and category, compared with the previous period, with checked commentary (`report.view`) |
+| GET | `/orgs/{org}/reminder-preview/?stage=late_7&language=en\|pcm` | A sample reminder (made-up data) in standard and AI wording (`org.manage`, throttled `ai_suggest`) |
+
+Other changes: charges take the new kinds `electricity`, `water` and `waste`; organizations have
+`ai_reminder_wording` (off by default); alert detail includes `related` (other reports and alerts
+nearby in time).
+
 ## Webhooks (no auth header; signature-verified, idempotent)
 
 | Path | Source | Verification |

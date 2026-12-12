@@ -196,6 +196,22 @@ when you build the app, so sign-up links to it. The text is a **draft for legal 
 7. **Runbook:** `docs/OPERATIONS.md` covers backups and the restore drill, key rotation, and what to do
    when alerts, bills or payments go wrong.
 
+## Phase 7: AI features
+
+1. **Sync the blueprint and deploy.** Migrations add estate information, security reports, renewal
+   notices, the AI call log, bill kinds, and the reminder settings. They only add tables and columns.
+2. **AI key:** the features use the same Claude key as the assistant (`ANTHROPIC_API_KEY` in Render,
+   never in chat; `ASSISTANT_PROVIDER=anthropic`). Without it, everything still works with rules and
+   standard wording.
+3. **Switch:** `AI_FEATURES_ENABLED=false` turns off every AI call outside the chat at once (rules and
+   templates carry on). `THROTTLE_AI_SUGGEST` (default `60/hour` per user) limits the "Suggest for
+   me" and preview buttons.
+4. **New weekly jobs** (Lagos time, on the `default` queue, never on `alerts`): security summary
+   Monday 07:41, renewal heads-up Monday 08:37. They appear in the admin under Periodic tasks after
+   the deploy.
+5. **Cost:** Admin → Assistant → AI calls shows each call's purpose, cost and whether it was used.
+   AI reminder wording is off until an organization switches it on in Settings.
+
 ## Every later release
 
 Just push to `main`. Render redeploys automatically; CI on GitHub runs the tests in parallel.

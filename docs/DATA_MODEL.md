@@ -236,6 +236,21 @@ erDiagram
 * `BILL_ORDER` gains `fee_waived` (kobo not charged) and `intl` (JSON: country, operator, fx estimate
   for airtime abroad; category `intl_airtime`).
 
+## 6c. AI features [Phase 7]
+
+* `ESTATE_INFO { id, estate_id, category rules|payments|services|contacts|security|other, title, body,
+  is_published, sort_order }`: the estate's own information; residents read it and the assistant
+  answers from it.
+* `SECURITY_REPORT { id, estate_id, reported_by, description, location, danger_now, category, urgency
+  low|medium|high|critical, summary, recommended_action, triaged_by rules|ai, status
+  open|acknowledged|resolved|dismissed, staff_notified_at, handled_by, handled_at, note }`.
+* `RENEWAL_NOTICE { id, lease_id, sent_by, message, proposed_rent, drafted_by_ai, created_at }`.
+* `CHARGE.kind` adds `electricity`, `water`, `waste`.
+* `ORGANIZATION.ai_reminder_wording` (bool, default false); `REMINDER_LOG.written_by` template|ai.
+* `AI_CALL { id, purpose, organization_id, model, ok, note, input_tokens, output_tokens, cost_usd,
+  latency_ms, created_at }`: one row per AI call outside the chat, for cost and failure tracking.
+  **No prompt or reply text is stored.**
+
 ## 7. Platform: notifications and analytics [Phase 1+]
 
 * `NOTIFICATION { id, user_id, channel push|sms|email|whatsapp, template, payload, status,

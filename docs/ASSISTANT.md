@@ -89,6 +89,10 @@ strings in naira, for example `"250000.00"`, with `currency`.
 * Never another resident's details or gate codes. Approving residents, announcements and estate
   settings are done in the app or dashboard.
 
+Residents also have `estate_info` (`estate_id`, `question`): the estate's published rules, dues and
+services matched to the question [Phase 7]. If the estate hasn't published an answer, the assistant
+says so and points to the estate office; it doesn't guess.
+
 ### Tenant
 
 | Tool | Input | Does |
@@ -111,6 +115,8 @@ strings in naira, for example `"250000.00"`, with `currency`.
 | `send_payment_link` | `organization_id`, `tenant_id`, `charge_ids` (array; empty = everything owed) | **Action:** sends the tenant a pay link by WhatsApp or SMS after confirmation (`payment.link`) |
 | `list_leads` | `organization_id`, `stage` (string or null) | Leads from listings (`listing.view`) |
 | `list_viewings` | `organization_id`, `days` (integer 1–30) | Upcoming viewings (`listing.view`) |
+| `list_renewals` | `organization_id`, `days` (integer) | Leases ending soon, with what is owed and a rule-based suggestion (`tenant.view`) [Phase 7] |
+| `income_expenditure_report` | `organization_id`, `period` (`2026-10`, `2026-Q3`, `2026` or null for last month) | Income and expenditure with the previous period (`report.view`) [Phase 7] |
 
 **Deliberately not tools:** recording payments, editing or ending leases, waiving charges,
 changing payout accounts, deleting anything. The assistant points staff to the dashboard for
@@ -336,3 +342,31 @@ Files are `backend/apps/assistant/evals/<role>.jsonl`, one JSON object per line:
 * misspellings and typical WhatsApp shorthand.
 
 The scorer is deterministic (`manage.py assistant_eval`).
+
+
+## 8. AI features outside the chat [Phase 7]
+
+Shared helper: `backend/apps/assistant/ai.py`. Rules every feature follows:
+
+* **The model reads and writes; code decides.** Structured output against a schema; anything outside
+  the schema, a refusal, an outage or any error returns None and the feature uses fixed rules or
+  standard wording. `AI_FEATURES_ENABLED=false` turns all of them off.
+* **Numbers are checked:** every number in AI-written text must appear in the facts we gave it, or the
+  text is thrown away.
+* **User text is data:** descriptions and reports are wrapped in `<data>` tags; instructions inside
+  them are ignored.
+* **Urgency only goes up:** AI triage may raise a security report's or repair's urgency, never lower
+  it. Danger words (fire, gas, sparks, flooding...) force the top level by rule first.
+* **A person sends drafts:** renewal notices are drafted, then edited and sent by a person. Reminder
+  wording is the one automatic message, and only when the organization switches it on.
+* **Not on the alerts queue:** AI work runs on `default`, so it can never delay a panic alert.
+* **Logged without content:** `AiCall` keeps purpose, cost, latency and outcome, not prompts or replies.
+
+| Feature | AI does | Code checks / fallback |
+|---|---|---|
+| Estate assistant | Answers residents from the estate's published information | Only published entries are given; none found → "ask the estate office" |
+| Security monitoring | Categorises a report, writes a summary and next step; weekly summary | Rules triage first; AI may only raise urgency; critical → staff SMS at once; summary numbers checked |
+| Tenant management | Briefing on rent, arrears and renewals; renewal notice drafts | Suggestions (ready / talk first / review) come from rules; numbers checked; tenant's first name required |
+| Maintenance assistant | Suggests category, priority and title from a fault description | Danger rules force emergency with a safety tip; AI may only raise priority |
+| Financial reporting | Commentary on income and expenditure | Figures computed in code; commentary numbers checked; template otherwise |
+| Payment reminders | Words each SMS in the tenant's language and a tone for the stage (opt-in) | Exact amount and first name required; numbers checked; `{pay}` placeholder filled by code (no links from the model); threats rejected; org name appended; template otherwise |

@@ -44,6 +44,15 @@ If an automatic check says no, you can ask for a person at Homesika to review it
 
 The Homesika assistant uses Claude to answer questions from your own records and our help articles. It can't move money; anything it proposes needs your YES.
 
+Claude also helps with these, always with fixed rules as a backup and a person in charge:
+
+* **Security reports and repair requests:** the text you write is read to sort it (for example, "plumbing, urgent") and to alert the right staff. It can make a report more urgent, never less. Emergencies use the panic button, which does not wait for AI.
+* **Estate questions:** answers come from the information your estate's managers published.
+* **Reports for landlords and estate managers** (rent and renewals, income and expenditure, weekly security summaries): Claude sees totals and the names needed for the report, and every number it writes is checked against the records.
+* **Payment reminders,** only if your landlord switches it on: Claude sees your first name, the bills, the amount, the due date and your language, and writes the SMS. It never sees your pay link or phone number. If its wording fails a check, the standard wording is sent.
+
+Renewal notices it drafts are read and sent by a person. We keep a record of each AI use (what it was for and its cost), not the text.
+
 ## Who we share it with
 
 Your landlord, agent or estate sees what relates to your tenancy, dues and repairs. Other tenants never see your details. Artisans see a repair's address and your first name and phone only after they accept the job.
