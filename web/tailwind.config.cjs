@@ -1,6 +1,7 @@
 /** Tailwind theme generated from the design tokens: classes like bg-primary-600, text-ink-800, rounded-lg. */
 const t = require("./src/theme/tokens.cjs");
-const px = (obj) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, `${v}px`]));
+const px = (obj) =>
+  Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, `${v}px`]));
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
@@ -27,16 +28,38 @@ module.exports = {
       mono: [t.font.family.mono, "ui-monospace", "monospace"],
     },
     fontSize: Object.fromEntries(
-      Object.entries(t.font.size).map(([k, v]) => [k, [`${v}px`, `${t.font.lineHeight[k]}px`]]),
+      Object.entries(t.font.size).map(([k, v]) => [
+        k,
+        [`${v}px`, `${t.font.lineHeight[k]}px`],
+      ]),
     ),
     spacing: px(t.space),
     borderRadius: { none: "0", ...px(t.radius), full: "9999px" },
     extend: {
+      // Half steps between the token scale's values, for compact desktop UI (icons, avatars, chips).
+      spacing: {
+        0.5: "2px",
+        1.5: "6px",
+        2.5: "10px",
+        3.5: "14px",
+        7: "28px",
+        9: "36px",
+        11: "44px",
+        14: "56px",
+        24: "96px",
+        28: "112px",
+        32: "128px",
+      },
       boxShadow: Object.fromEntries(
-        Object.entries(t.shadow).map(([k, s]) => [k, `${s.x}px ${s.y}px ${s.blur}px ${s.color}`]),
+        Object.entries(t.shadow).map(([k, s]) => [
+          k,
+          `${s.x}px ${s.y}px ${s.blur}px ${s.color}`,
+        ]),
       ),
-      transitionDuration: Object.fromEntries(Object.entries(t.motion.duration).map(([k, v]) => [k, `${v}ms`])),
-      minHeight: { touch: `${t.size.touchTarget}px` },
+      transitionDuration: Object.fromEntries(
+        Object.entries(t.motion.duration).map(([k, v]) => [k, `${v}ms`]),
+      ),
+      minHeight: { touch: `${t.size.touchTarget}px`, control: "44px" },
       minWidth: { touch: `${t.size.touchTarget}px` },
     },
   },

@@ -3,7 +3,13 @@ import type { ReactNode } from "react";
 import { strings } from "../i18n";
 import { cx } from "./cx";
 
-export type BadgeTone = "success" | "warning" | "danger" | "info" | "neutral" | "gold";
+export type BadgeTone =
+  | "success"
+  | "warning"
+  | "danger"
+  | "info"
+  | "neutral"
+  | "gold";
 
 const TONES: Record<BadgeTone, string> = {
   success: "bg-success-50 text-success-700",
@@ -14,9 +20,20 @@ const TONES: Record<BadgeTone, string> = {
   gold: "bg-gold-50 text-gold-700",
 };
 
-export function Badge({ tone = "neutral", children }: { tone?: BadgeTone; children: ReactNode }) {
+export function Badge({
+  tone = "neutral",
+  children,
+}: {
+  tone?: BadgeTone;
+  children: ReactNode;
+}) {
   return (
-    <span className={cx("inline-flex items-center rounded-pill px-3 py-1 text-xs font-semibold", TONES[tone])}>
+    <span
+      className={cx(
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 py-0.5 text-xs font-semibold",
+        TONES[tone],
+      )}
+    >
       {children}
     </span>
   );
@@ -66,6 +83,9 @@ export function StatusBadge({ status }: { status: string }) {
 }
 
 /** A charge shows "Overdue" instead of open/part-paid once its due date has passed. */
-export function chargeStatus(c: { status: string; is_overdue: boolean }): string {
+export function chargeStatus(c: {
+  status: string;
+  is_overdue: boolean;
+}): string {
   return c.is_overdue ? "overdue" : c.status;
 }

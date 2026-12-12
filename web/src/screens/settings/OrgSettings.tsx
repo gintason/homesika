@@ -129,11 +129,13 @@ export function OrgSettings() {
             disabled={!manage || !v.rent_reminders_enabled}
           />
         </fieldset>
-        {manage && <ReminderPreviewButton />}
         {manage && (
-          <Button type="submit" loading={busy}>
-            {strings.common.saveChanges}
-          </Button>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-line pt-4">
+            <ReminderPreviewButton />
+            <Button type="submit" loading={busy}>
+              {strings.common.saveChanges}
+            </Button>
+          </div>
         )}
       </form>
     </Card>

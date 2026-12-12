@@ -8,6 +8,7 @@ import {
   EmptyState,
   ButtonLink,
   LoadingBlock,
+  type IconName,
   type NavItem,
 } from "../../components";
 import { fmt, strings } from "../../i18n";
@@ -19,37 +20,169 @@ import { orgKey } from "../../lib/queries";
 import type { Conversation, Paginated } from "../../lib/types";
 import { AssistantPanel } from "../assistant/AssistantPanel";
 
-const NAV: Array<{ path: string; label: string; cap: Capability }> = [
-  { path: "dashboard", label: strings.nav.dashboard, cap: "org.view" },
-  { path: "properties", label: strings.nav.properties, cap: "property.view" },
-  { path: "tenants", label: strings.nav.tenants, cap: "tenant.view" },
-  { path: "leases", label: strings.nav.leases, cap: "tenant.view" },
-  { path: "charges", label: strings.nav.charges, cap: "tenant.view" },
-  { path: "arrears", label: strings.nav.arrears, cap: "tenant.view" },
-  { path: "renewals", label: strings.nav.renewals, cap: "tenant.view" },
-  { path: "payments", label: strings.nav.payments, cap: "payment.view" },
+const S = strings.nav.sections;
+
+const NAV: Array<{
+  path: string;
+  label: string;
+  cap: Capability;
+  icon: IconName;
+  section: string;
+}> = [
+  {
+    path: "dashboard",
+    label: strings.nav.dashboard,
+    cap: "org.view",
+    icon: "dashboard",
+    section: S.overview,
+  },
+  {
+    path: "inbox",
+    label: strings.nav.inbox,
+    cap: "inbox.view",
+    icon: "inbox",
+    section: S.overview,
+  },
+  {
+    path: "properties",
+    label: strings.nav.properties,
+    cap: "property.view",
+    icon: "building",
+    section: S.rentals,
+  },
+  {
+    path: "tenants",
+    label: strings.nav.tenants,
+    cap: "tenant.view",
+    icon: "users",
+    section: S.rentals,
+  },
+  {
+    path: "leases",
+    label: strings.nav.leases,
+    cap: "tenant.view",
+    icon: "lease",
+    section: S.rentals,
+  },
+  {
+    path: "renewals",
+    label: strings.nav.renewals,
+    cap: "tenant.view",
+    icon: "renew",
+    section: S.rentals,
+  },
+  {
+    path: "repairs",
+    label: strings.nav.repairs,
+    cap: "maintenance.view",
+    icon: "wrench",
+    section: S.rentals,
+  },
+  {
+    path: "charges",
+    label: strings.nav.charges,
+    cap: "tenant.view",
+    icon: "receipt",
+    section: S.money,
+  },
+  {
+    path: "arrears",
+    label: strings.nav.arrears,
+    cap: "tenant.view",
+    icon: "clock",
+    section: S.money,
+  },
+  {
+    path: "payments",
+    label: strings.nav.payments,
+    cap: "payment.view",
+    icon: "wallet",
+    section: S.money,
+  },
   {
     path: "payment-links",
     label: strings.nav.paymentLinks,
     cap: "payment.view",
+    icon: "link",
+    section: S.money,
   },
-  { path: "inbox", label: strings.nav.inbox, cap: "inbox.view" },
-  { path: "repairs", label: strings.nav.repairs, cap: "maintenance.view" },
-  { path: "estates", label: strings.nav.estates, cap: "estate.view" },
-  { path: "security", label: strings.nav.security, cap: "security.view" },
-  { path: "gate", label: strings.nav.gate, cap: "gate.verify" },
-  { path: "listings", label: strings.nav.listings, cap: "listing.view" },
-  { path: "leads", label: strings.nav.leads, cap: "listing.view" },
-  { path: "viewings", label: strings.nav.viewings, cap: "listing.view" },
-  { path: "expenses", label: strings.nav.expenses, cap: "expense.view" },
-  { path: "statement", label: strings.nav.statement, cap: "report.view" },
+  {
+    path: "expenses",
+    label: strings.nav.expenses,
+    cap: "expense.view",
+    icon: "expense",
+    section: S.money,
+  },
+  {
+    path: "estates",
+    label: strings.nav.estates,
+    cap: "estate.view",
+    icon: "estate",
+    section: S.estates,
+  },
+  {
+    path: "security",
+    label: strings.nav.security,
+    cap: "security.view",
+    icon: "shield",
+    section: S.estates,
+  },
+  {
+    path: "gate",
+    label: strings.nav.gate,
+    cap: "gate.verify",
+    icon: "gate",
+    section: S.estates,
+  },
+  {
+    path: "listings",
+    label: strings.nav.listings,
+    cap: "listing.view",
+    icon: "tag",
+    section: S.lettings,
+  },
+  {
+    path: "leads",
+    label: strings.nav.leads,
+    cap: "listing.view",
+    icon: "target",
+    section: S.lettings,
+  },
+  {
+    path: "viewings",
+    label: strings.nav.viewings,
+    cap: "listing.view",
+    icon: "calendar",
+    section: S.lettings,
+  },
+  {
+    path: "statement",
+    label: strings.nav.statement,
+    cap: "report.view",
+    icon: "report",
+    section: S.reports,
+  },
   {
     path: "income-expenditure",
     label: strings.nav.incomeExpenditure,
     cap: "report.view",
+    icon: "scale",
+    section: S.reports,
   },
-  { path: "analytics", label: strings.nav.analytics, cap: "report.view" },
-  { path: "settings", label: strings.nav.settings, cap: "org.view" },
+  {
+    path: "analytics",
+    label: strings.nav.analytics,
+    cap: "report.view",
+    icon: "chart",
+    section: S.reports,
+  },
+  {
+    path: "settings",
+    label: strings.nav.settings,
+    cap: "org.view",
+    icon: "settings",
+    section: S.account,
+  },
 ];
 
 const ESCALATED_POLL_MS = 60_000;
@@ -129,6 +262,8 @@ export function OrgLayout() {
   const nav: NavItem[] = NAV.filter((n) => ctx.can(n.cap)).map((n) => ({
     to: `${ctx.base}/${n.path}`,
     label: n.label,
+    icon: n.icon,
+    section: n.section,
     ...(n.path === "inbox" && escalated
       ? {
           badge: escalated,

@@ -27,7 +27,8 @@ export function Tabs({
   const onKeyDown = (e: KeyboardEvent, index: number) => {
     let next = -1;
     if (e.key === "ArrowRight") next = (index + 1) % items.length;
-    else if (e.key === "ArrowLeft") next = (index - 1 + items.length) % items.length;
+    else if (e.key === "ArrowLeft")
+      next = (index - 1 + items.length) % items.length;
     else if (e.key === "Home") next = 0;
     else if (e.key === "End") next = items.length - 1;
     if (next < 0) return;
@@ -41,7 +42,11 @@ export function Tabs({
 
   return (
     <div>
-      <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-surface-line">
+      <div
+        role="tablist"
+        aria-label={label}
+        className="flex gap-1 overflow-x-auto border-b border-surface-line"
+      >
         {items.map((t, i) => {
           const selected = t.id === active?.id;
           return (
@@ -59,8 +64,10 @@ export function Tabs({
               onClick={() => onChange(t.id)}
               onKeyDown={(e) => onKeyDown(e, i)}
               className={cx(
-                "min-h-touch whitespace-nowrap border-b-4 px-4 text-base font-semibold",
-                selected ? "border-primary-600 text-primary-700" : "border-transparent text-ink-600 hover:text-ink-800",
+                "-mb-px min-h-control whitespace-nowrap border-b-2 px-4 text-sm font-semibold transition-colors",
+                selected
+                  ? "border-gold-400 text-primary-700"
+                  : "border-transparent text-ink-600 hover:border-surface-line hover:text-ink-900",
               )}
             >
               {t.label}
@@ -74,7 +81,7 @@ export function Tabs({
           id={`${base}-panel-${active.id}`}
           aria-labelledby={`${base}-tab-${active.id}`}
           tabIndex={0}
-          className="pt-4"
+          className="pt-6"
         >
           {active.content}
         </div>

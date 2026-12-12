@@ -32,7 +32,11 @@ export function Banner({
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={cx("flex flex-wrap items-center gap-3 rounded-md border-l-4 px-4 py-3", TONES[tone], className)}
+      className={cx(
+        "flex flex-wrap items-center gap-3 rounded-lg border-l-4 px-4 py-3 shadow-sm",
+        TONES[tone],
+        className,
+      )}
     >
       <div className="min-w-0 flex-1">
         {title && <p className="font-semibold">{title}</p>}
@@ -48,7 +52,9 @@ export function Banner({
 }
 
 export function useOnline(): boolean {
-  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
+  const [online, setOnline] = useState(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine,
+  );
   useEffect(() => {
     const on = () => setOnline(true);
     const off = () => setOnline(false);

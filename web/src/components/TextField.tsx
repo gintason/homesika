@@ -1,4 +1,9 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type TextareaHTMLAttributes,
+} from "react";
 
 import { cx } from "./cx";
 import { Field, inputClasses, type FieldChrome } from "./Field";
@@ -42,7 +47,7 @@ export function TextField({
           {prefix && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-base text-ink-600"
+              className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[15px] text-ink-600"
             >
               {prefix}
             </span>
@@ -50,23 +55,57 @@ export function TextField({
           <input
             {...a11y}
             {...rest}
-            className={cx(inputClasses, prefix ? "pl-10" : undefined, suffix ? "pr-[96px]" : undefined, className)}
+            className={cx(
+              inputClasses,
+              prefix ? "pl-10" : undefined,
+              suffix ? "pr-[96px]" : undefined,
+              className,
+            )}
           />
-          {suffix && <div className="absolute inset-y-0 right-0 flex items-center pr-1">{suffix}</div>}
+          {suffix && (
+            <div className="absolute inset-y-0 right-0 flex items-center pr-1">
+              {suffix}
+            </div>
+          )}
         </div>
       )}
     </Field>
   );
 }
 
-export type TextAreaProps = FieldChrome & TextareaHTMLAttributes<HTMLTextAreaElement>;
+export type TextAreaProps = FieldChrome &
+  TextareaHTMLAttributes<HTMLTextAreaElement>;
 
-export function TextArea({ label, hint, error, optional, hideLabel, id, className, rows = 3, ...rest }: TextAreaProps) {
+export function TextArea({
+  label,
+  hint,
+  error,
+  optional,
+  hideLabel,
+  id,
+  className,
+  rows = 3,
+  ...rest
+}: TextAreaProps) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   return (
-    <Field id={fieldId} label={label} hint={hint} error={error} optional={optional} hideLabel={hideLabel}>
-      {(a11y) => <textarea {...a11y} {...rest} rows={rows} className={cx(inputClasses, "py-3", className)} />}
+    <Field
+      id={fieldId}
+      label={label}
+      hint={hint}
+      error={error}
+      optional={optional}
+      hideLabel={hideLabel}
+    >
+      {(a11y) => (
+        <textarea
+          {...a11y}
+          {...rest}
+          rows={rows}
+          className={cx(inputClasses, "py-3", className)}
+        />
+      )}
     </Field>
   );
 }

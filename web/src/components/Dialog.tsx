@@ -97,17 +97,24 @@ export function Dialog({
         }
       >
         <div className="flex items-start justify-between gap-3">
-          <h2 id={titleId} className="font-display text-xl font-semibold text-ink-900">
+          <h2
+            id={titleId}
+            className="font-display text-lg font-semibold tracking-tight text-ink-900"
+          >
             {title}
           </h2>
           {drawer && (
-            <Button variant="ghost" onClick={onClose} className="-mr-2 -mt-2 shrink-0">
+            <Button
+              variant="ghost"
+              onClick={onClose}
+              className="-mr-2 -mt-2 shrink-0"
+            >
               {strings.common.close}
             </Button>
           )}
         </div>
         {description && (
-          <div id={descId} className="mt-2 text-base text-ink-600">
+          <div id={descId} className="mt-1.5 text-sm text-ink-600">
             {description}
           </div>
         )}
