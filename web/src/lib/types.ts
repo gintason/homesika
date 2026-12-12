@@ -54,7 +54,14 @@ export interface SetupNeeded {
 }
 
 // ---- Orgs ----
-export type Role = "owner" | "manager" | "agent" | "accountant" | "estate_admin" | "security" | "viewer";
+export type Role =
+  | "owner"
+  | "manager"
+  | "agent"
+  | "accountant"
+  | "estate_admin"
+  | "security"
+  | "viewer";
 export type OrgKind = "landlord" | "agency" | "estate" | "platform";
 
 export interface Organization {
@@ -82,7 +89,13 @@ export interface Membership {
 }
 
 // ---- Properties ----
-export type PropertyKind = "block" | "house" | "compound" | "commercial" | "mixed" | "other";
+export type PropertyKind =
+  | "block"
+  | "house"
+  | "compound"
+  | "commercial"
+  | "mixed"
+  | "other";
 export interface Property {
   id: string;
   name: string;
@@ -152,7 +165,12 @@ export interface Lease {
   created_at: ISODateTime;
 }
 
-export type ChargeKind = "rent" | "service_charge" | "deposit" | "dues" | "other";
+export type ChargeKind =
+  | "rent"
+  | "service_charge"
+  | "deposit"
+  | "dues"
+  | "other";
 export type ChargeStatus = "open" | "part_paid" | "paid" | "waived" | "void";
 export interface Charge {
   id: string;
@@ -290,7 +308,13 @@ export interface Statement {
   period: { start: ISODate; end: ISODate };
   currency: string;
   totals: StatementTotals;
-  by_property: Array<{ property: string | null; billed: Money; collected: Money; expenses: Money; net: Money }>;
+  by_property: Array<{
+    property: string | null;
+    billed: Money;
+    collected: Money;
+    expenses: Money;
+    net: Money;
+  }>;
   expenses_by_category: Record<string, Money>;
   collections: Array<{
     date: ISODate;
@@ -333,7 +357,13 @@ export interface PublicStatus {
 }
 
 // ---- Bill payments (Phase 3) ----
-export type BillStatus = "awaiting_payment" | "processing" | "delivered" | "refund_pending" | "refunded" | "expired";
+export type BillStatus =
+  | "awaiting_payment"
+  | "processing"
+  | "delivered"
+  | "refund_pending"
+  | "refunded"
+  | "expired";
 
 /** Public GET /bills/{reference}/status/. The token/PIN is never returned here: it goes by SMS/WhatsApp and to the app. */
 export interface PublicBillStatus {
@@ -395,7 +425,14 @@ export interface ViewingSlot {
   booked: number;
 }
 
-export type LeadStage = "new" | "contacted" | "viewing_booked" | "viewed" | "applied" | "won" | "lost";
+export type LeadStage =
+  | "new"
+  | "contacted"
+  | "viewing_booked"
+  | "viewed"
+  | "applied"
+  | "won"
+  | "lost";
 export type ViewingStatus = "booked" | "done" | "no_show" | "cancelled";
 export interface Viewing {
   id: string;
@@ -555,7 +592,14 @@ export type TicketStatus =
   | "rejected"
   | "cancelled";
 export type TicketPriority = "low" | "normal" | "urgent" | "emergency";
-export type JobStatus = "offered" | "accepted" | "declined" | "on_site" | "completed" | "confirmed" | "cancelled";
+export type JobStatus =
+  | "offered"
+  | "accepted"
+  | "declined"
+  | "on_site"
+  | "completed"
+  | "confirmed"
+  | "cancelled";
 export type TicketAction =
   | "approve"
   | "reject"
@@ -614,7 +658,14 @@ export interface Ticket {
   access_notes: string;
   channel: "app" | "web" | "whatsapp";
   raised_by_staff: boolean;
-  unit: { id: string; label: string; property: string; address: string; city: string; organization: string };
+  unit: {
+    id: string;
+    label: string;
+    property: string;
+    address: string;
+    city: string;
+    organization: string;
+  };
   tenant: { id: string; full_name: string; phone_number: string } | null;
   closed_reason: string;
   approved_at: ISODateTime | null;
@@ -679,7 +730,11 @@ export interface House {
   id: string;
   label: string;
 }
-export type EstateMemberStatus = "pending" | "approved" | "suspended" | "removed";
+export type EstateMemberStatus =
+  | "pending"
+  | "approved"
+  | "suspended"
+  | "removed";
 export type EstateMemberRole = "resident" | "exco";
 /** GET /orgs/{org}/estate-members/ */
 export interface EstateMember {
@@ -745,8 +800,21 @@ export interface GateCheck {
   note: string;
   events: GateEvent[];
 }
-export type PanicKind = "help" | "robbery" | "kidnapping" | "fire" | "medical" | "suspicious_person" | "drill";
-export type AlertStatus = "triggered" | "acknowledged" | "responding" | "resolved" | "false_alarm" | "cancelled";
+export type PanicKind =
+  | "help"
+  | "robbery"
+  | "kidnapping"
+  | "fire"
+  | "medical"
+  | "suspicious_person"
+  | "drill";
+export type AlertStatus =
+  | "triggered"
+  | "acknowledged"
+  | "responding"
+  | "resolved"
+  | "false_alarm"
+  | "cancelled";
 /** GET /orgs/{org}/alerts/ (the security desk). */
 export interface PanicAlert {
   id: string;
@@ -793,6 +861,17 @@ export interface ChannelMetrics {
   first_delivery_seconds: number | null;
 }
 export interface PanicAlertDetail extends PanicAlert {
+  /** What else is known (from records, no AI): reports in the 24 hours before, earlier alerts from the house. */
+  related: {
+    recent_reports: {
+      category: string;
+      urgency: ReportUrgency;
+      where: string;
+      summary: string;
+      at: ISODateTime;
+    }[];
+    earlier_alerts_same_house_30d: number;
+  };
   notes: IncidentNote[];
   deliveries: AlertDelivery[];
   metrics: {
@@ -816,6 +895,57 @@ export interface DeskAlert {
   house: string;
   location: { lat: number; lng: number; accuracy?: number } | null;
   created_at: ISODateTime;
+}
+export type ReportCategory =
+  | "suspicious"
+  | "intrusion"
+  | "theft"
+  | "violence"
+  | "fire_hazard"
+  | "infrastructure"
+  | "noise"
+  | "other";
+export type ReportUrgency = "low" | "medium" | "high" | "critical";
+export type ReportStatus = "open" | "acknowledged" | "resolved" | "dismissed";
+/** GET /orgs/{org}/security-reports/: residents' non-emergency concerns, sorted by rules then read by AI. */
+export interface SecurityReport {
+  id: string;
+  estate: string;
+  estate_name: string;
+  description: string;
+  where: string;
+  category: ReportCategory;
+  urgency: ReportUrgency;
+  danger_now: boolean;
+  summary: string;
+  recommended_action: string;
+  triaged_by: "rules" | "ai";
+  status: ReportStatus;
+  reporter_name: string;
+  reporter_phone: string;
+  house: string;
+  staff_notified_at: ISODateTime | null;
+  handled_by_name: string;
+  handled_at: ISODateTime | null;
+  note: string;
+  created_at: ISODateTime;
+}
+/** GET /orgs/{org}/alerts/digest/: counts from records, text by AI (checked against the counts) or a template. */
+export interface SecurityDigest {
+  facts: {
+    days: number;
+    alerts: number;
+    false_alarms: number;
+    alerts_open: number;
+    reports: number;
+    reports_urgent: number;
+    reports_open: number;
+    busiest_time: string | null;
+  };
+  summary: string;
+  patterns: string[];
+  suggestions: string[];
+  written_by: "ai" | "template";
 }
 export interface DeliveryReport {
   alerts: number;
@@ -862,7 +992,13 @@ export interface Analytics {
 
 // ---- AI features (Phase 7) ----------------------------------------------------------------------------
 
-export type EstateInfoCategory = "rules" | "payments" | "services" | "contacts" | "security" | "other";
+export type EstateInfoCategory =
+  | "rules"
+  | "payments"
+  | "services"
+  | "contacts"
+  | "security"
+  | "other";
 /** GET /orgs/{org}/estate-info/?estate=: the estate's rules and information (the assistant answers from these). */
 export interface EstateInfo {
   id: string;

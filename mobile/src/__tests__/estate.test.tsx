@@ -8,9 +8,16 @@ import AlertScreen from "@/app/(app)/alert/[id]";
 import EstateHome from "@/app/(app)/estate/index";
 import JoinEstate from "@/app/(app)/estate/join";
 import NewGatePass from "@/app/(app)/estate/pass";
+import ReportConcern from "@/app/(app)/estate/report";
 import { HOLD_MS, sendAlert } from "@/lib/panic";
 import { setSecure, tokens } from "@/lib/secure";
-import { json, mockFetch, page, renderWithClient, type Call } from "@/testing/utils";
+import {
+  json,
+  mockFetch,
+  page,
+  renderWithClient,
+  type Call,
+} from "@/testing/utils";
 
 const member = (o: Record<string, unknown> = {}) => ({
   id: "m1",
@@ -40,16 +47,38 @@ const myAlert = (o: Record<string, unknown> = {}) => ({
   ...o,
 });
 
-function estateRoutes(alerts: unknown[] = [], extra: (c: Call) => Response | undefined = () => undefined) {
+function estateRoutes(
+  alerts: unknown[] = [],
+  extra: (c: Call) => Response | undefined = () => undefined,
+) {
   return mockFetch((c) => {
     const special = extra(c);
     if (special) return special;
     if (c.url.endsWith("/me/estates/")) return json(200, page([member()]));
-    if (c.url.includes("/me/estates/announcements/")) return json(200, [{ id: "n1", estate: "es1", title: "Water off", body: "Saturday 9-1", audience: "all", urgent: false, created_at: "2026-10-15T08:00:00Z" }]);
+    if (c.url.includes("/me/estates/announcements/"))
+      return json(200, [
+        {
+          id: "n1",
+          estate: "es1",
+          title: "Water off",
+          body: "Saturday 9-1",
+          audience: "all",
+          urgent: false,
+          created_at: "2026-10-15T08:00:00Z",
+        },
+      ]);
     if (c.url.includes("/me/gate-passes/")) return json(200, page([]));
     if (c.url.includes("/me/estates/info/"))
-      return json(200, [{ id: "i1", category: "services", title: "Refuse collection", body: "Tuesdays and Fridays before 9am." }]);
-    if (c.url.endsWith("/me/alerts/") && c.method === "GET") return json(200, page(alerts));
+      return json(200, [
+        {
+          id: "i1",
+          category: "services",
+          title: "Refuse collection",
+          body: "Tuesdays and Fridays before 9am.",
+        },
+      ]);
+    if (c.url.endsWith("/me/alerts/") && c.method === "GET")
+      return json(200, page(alerts));
     return undefined;
   });
 }
@@ -69,20 +98,42 @@ describe("estate home", () => {
     expect(await screen.findByText("Water off")).toBeTruthy();
     expect(screen.getByText("₦15,000.00")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "New gate pass" }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: "/estate/pass", params: { estate: "es1" } });
-    fireEvent.press(await screen.findByRole("button", { name: "Refuse collection" }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/estate/pass",
+      params: { estate: "es1" },
+    });
+    fireEvent.press(
+      await screen.findByRole("button", { name: "Refuse collection" }),
+    );
     expect(screen.getByText("Tuesdays and Fridays before 9am.")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Ask a question about the estate" }));
+    fireEvent.press(
+      screen.getByRole("button", { name: "Ask a question about the estate" }),
+    );
     expect(router.push).toHaveBeenCalledWith("/help");
+    fireEvent.press(
+      screen.getByRole("button", { name: "Report a security concern" }),
+    );
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/estate/report",
+      params: { estate: "es1" },
+    });
   });
 
   it("asks people who aren't members to join, and shows waiting approval", async () => {
-    mockFetch((c) => (c.url.endsWith("/me/estates/") ? json(200, page([])) : undefined));
+    mockFetch((c) =>
+      c.url.endsWith("/me/estates/") ? json(200, page([])) : undefined,
+    );
     const view = renderWithClient(<EstateHome />);
-    fireEvent.press(await screen.findByRole("button", { name: "Join your estate" }));
+    fireEvent.press(
+      await screen.findByRole("button", { name: "Join your estate" }),
+    );
     expect(router.push).toHaveBeenCalledWith("/estate/join");
     view.unmount();
-    mockFetch((c) => (c.url.endsWith("/me/estates/") ? json(200, page([member({ status: "pending" })])) : undefined));
+    mockFetch((c) =>
+      c.url.endsWith("/me/estates/")
+        ? json(200, page([member({ status: "pending" })]))
+        : undefined,
+    );
     renderWithClient(<EstateHome />);
     expect(await screen.findByText("Waiting for approval")).toBeTruthy();
     expect(screen.queryByLabelText("Emergency alert")).toBeNull();
@@ -95,7 +146,8 @@ describe("estate home", () => {
         posted = [...posted, c];
         return json(201, myAlert());
       }
-      if (c.url.endsWith("/me/alerts/al1/kind/")) return json(200, myAlert({ kind: "robbery" }));
+      if (c.url.endsWith("/me/alerts/al1/kind/"))
+        return json(200, myAlert({ kind: "robbery" }));
       return undefined;
     });
     renderWithClient(<EstateHome />);
@@ -111,12 +163,25 @@ describe("estate home", () => {
     act(() => jest.advanceTimersByTime(HOLD_MS));
     jest.useRealTimers();
     await waitFor(() => expect(posted).toHaveLength(1));
-    expect(posted[0]!.body).toMatchObject({ estate: "es1", kind: "help", silent: false, location: null });
-    expect((posted[0]!.body as { client_id: string }).client_id).toMatch(/^app-[0-9a-f]{32}$/);
+    expect(posted[0]!.body).toMatchObject({
+      estate: "es1",
+      kind: "help",
+      silent: false,
+      location: null,
+    });
+    expect((posted[0]!.body as { client_id: string }).client_id).toMatch(
+      /^app-[0-9a-f]{32}$/,
+    );
     expect(Haptics.notificationAsync).toHaveBeenCalled();
-    expect(await screen.findByText("Alert sent to estate security")).toBeTruthy();
+    expect(
+      await screen.findByText("Alert sent to estate security"),
+    ).toBeTruthy();
     fireEvent.press(screen.getByRole("radio", { name: "Robbery / break-in" }));
-    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/me/alerts/al1/kind/"))).toBe(true));
+    await waitFor(() =>
+      expect(calls.some((c) => c.url.endsWith("/me/alerts/al1/kind/"))).toBe(
+        true,
+      ),
+    );
   });
 
   it("silent alerts don't vibrate; screen readers confirm instead of holding; location only with consent", async () => {
@@ -132,27 +197,44 @@ describe("estate home", () => {
     const alertSpy = jest.spyOn(Alert, "alert");
     renderWithClient(<EstateHome />);
     const button = await screen.findByLabelText("Emergency alert");
-    fireEvent(screen.getByRole("switch", { name: "Silent alert" }), "valueChange", true);
-    fireEvent(button, "accessibilityAction", { nativeEvent: { actionName: "activate" } });
+    fireEvent(
+      screen.getByRole("switch", { name: "Silent alert" }),
+      "valueChange",
+      true,
+    );
+    fireEvent(button, "accessibilityAction", {
+      nativeEvent: { actionName: "activate" },
+    });
     const buttons = alertSpy.mock.calls[0]![2]!;
     act(() => buttons.find((b) => b.text === "Send alert")!.onPress!());
     await waitFor(() => expect(body).toBeDefined());
-    expect(body).toMatchObject({ silent: true, location: { lat: 6.4281, lng: 3.4219, accuracy: 12 } });
+    expect(body).toMatchObject({
+      silent: true,
+      location: { lat: 6.4281, lng: 3.4219, accuracy: 12 },
+    });
     expect(Haptics.notificationAsync).not.toHaveBeenCalled();
-    expect(await screen.findByText("Silent alert sent to estate security")).toBeTruthy();
+    expect(
+      await screen.findByText("Silent alert sent to estate security"),
+    ).toBeTruthy();
   });
 
   it("an open alert shows its status and I'm safe cancels it", async () => {
     const calls = estateRoutes([myAlert({ status: "responding" })], (c) =>
-      c.url.endsWith("/me/alerts/al1/cancel/") ? json(200, myAlert({ status: "cancelled" })) : undefined,
+      c.url.endsWith("/me/alerts/al1/cancel/")
+        ? json(200, myAlert({ status: "cancelled" }))
+        : undefined,
     );
     const alertSpy = jest.spyOn(Alert, "alert");
     renderWithClient(<EstateHome />);
     expect(await screen.findByText("Security is on the way")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "I'm safe now" }));
     const buttons = alertSpy.mock.calls[0]![2]!;
-    await act(async () => buttons.find((b) => b.text === "I'm safe now")!.onPress!());
-    expect(calls.some((c) => c.url.endsWith("/me/alerts/al1/cancel/"))).toBe(true);
+    await act(async () =>
+      buttons.find((b) => b.text === "I'm safe now")!.onPress!(),
+    );
+    expect(calls.some((c) => c.url.endsWith("/me/alerts/al1/cancel/"))).toBe(
+      true,
+    );
   });
 });
 
@@ -165,21 +247,41 @@ describe("sending an alert", () => {
       if (n < 3) throw new TypeError("Network request failed");
       return json(201, myAlert());
     });
-    const alert = await sendAlert({ estate: "es1", kind: "help", silent: false, client_id: "app-same" }, { delayMs: 1 });
+    const alert = await sendAlert(
+      { estate: "es1", kind: "help", silent: false, client_id: "app-same" },
+      { delayMs: 1 },
+    );
     expect(alert.id).toBe("al1");
-    expect(calls.map((c) => (c.body as { client_id: string }).client_id)).toEqual(["app-same", "app-same", "app-same"]);
+    expect(
+      calls.map((c) => (c.body as { client_id: string }).client_id),
+    ).toEqual(["app-same", "app-same", "app-same"]);
 
     const refused = mockFetch(() =>
-      json(429, { error: { code: "panic_rate_limited", message: "Call 112 now.", details: {} } }),
+      json(429, {
+        error: {
+          code: "panic_rate_limited",
+          message: "Call 112 now.",
+          details: {},
+        },
+      }),
     );
-    await expect(sendAlert({ estate: "es1", kind: "help", silent: false, client_id: "x" }, { delayMs: 1 })).rejects.toBeInstanceOf(ApiError);
+    await expect(
+      sendAlert(
+        { estate: "es1", kind: "help", silent: false, client_id: "x" },
+        { delayMs: 1 },
+      ),
+    ).rejects.toBeInstanceOf(ApiError);
     expect(refused).toHaveLength(1);
   });
 });
 
 describe("join and gate passes", () => {
   it("joins with the code in capitals", async () => {
-    const calls = mockFetch((c) => (c.url.endsWith("/me/estates/join/") ? json(201, member({ status: "pending" })) : undefined));
+    const calls = mockFetch((c) =>
+      c.url.endsWith("/me/estates/join/")
+        ? json(201, member({ status: "pending" }))
+        : undefined,
+    );
     renderWithClient(<JoinEstate />);
     fireEvent.changeText(screen.getByLabelText("Estate code"), "k7pm-2q");
     fireEvent.changeText(screen.getByLabelText("Your house or flat"), "A1");
@@ -215,19 +317,33 @@ describe("join and gate passes", () => {
     fireEvent.press(screen.getByRole("button", { name: "Create pass" }));
     expect(calls).toHaveLength(0); // needs a name
     fireEvent.changeText(screen.getByLabelText("Visitor's name"), "Tolu");
-    fireEvent.changeText(screen.getByLabelText("Visitor's phone"), "08035551234");
+    fireEvent.changeText(
+      screen.getByLabelText("Visitor's phone"),
+      "08035551234",
+    );
     fireEvent.press(screen.getByRole("radio", { name: "4 hours" }));
     fireEvent.press(screen.getByRole("button", { name: "Create pass" }));
     expect(await screen.findByText("482913")).toBeTruthy();
-    expect(calls[0]!.body).toMatchObject({ estate: "es1", visitor_name: "Tolu", visitor_phone: "+2348035551234", hours: 4, max_uses: 1 });
+    expect(calls[0]!.body).toMatchObject({
+      estate: "es1",
+      visitor_name: "Tolu",
+      visitor_phone: "+2348035551234",
+      hours: 4,
+      max_uses: 1,
+    });
     expect(calls[0]!.headers["Idempotency-Key"]).toMatch(/^pass_/);
-    expect(screen.getByText("We've texted the code to +234 803 555 1234.")).toBeTruthy();
+    expect(
+      screen.getByText("We've texted the code to +234 803 555 1234."),
+    ).toBeTruthy();
   });
 });
 
 describe("alert push opened", () => {
   it("a guard sees the details, says it was received and acknowledges", async () => {
-    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: "al1", org: "org-1" });
+    (useLocalSearchParams as jest.Mock).mockReturnValue({
+      id: "al1",
+      org: "org-1",
+    });
     const desk = {
       id: "al1",
       estate_name: "Palm Grove Estate",
@@ -241,22 +357,106 @@ describe("alert push opened", () => {
       created_at: "2026-10-15T09:00:00Z",
     };
     const calls = mockFetch((c) => {
-      if (c.url.endsWith("/me/alerts/al1/received/")) return new Response(null, { status: 204 });
-      if (c.url.endsWith("/orgs/org-1/alerts/al1/") && c.method === "GET") return json(200, desk);
-      if (c.url.endsWith("/orgs/org-1/alerts/al1/acknowledge/")) return json(200, { ...desk, status: "acknowledged" });
+      if (c.url.endsWith("/me/alerts/al1/received/"))
+        return new Response(null, { status: 204 });
+      if (c.url.endsWith("/orgs/org-1/alerts/al1/") && c.method === "GET")
+        return json(200, desk);
+      if (c.url.endsWith("/orgs/org-1/alerts/al1/acknowledge/"))
+        return json(200, { ...desk, status: "acknowledged" });
       return undefined;
     });
     renderWithClient(<AlertScreen />);
     expect(await screen.findByText("House A1")).toBeTruthy();
     expect(calls.some((c) => c.url.endsWith("/received/"))).toBe(true);
     fireEvent.press(screen.getByRole("button", { name: "I've seen it" }));
-    expect(await screen.findByText("Security has seen your alert")).toBeTruthy();
+    expect(
+      await screen.findByText("Security has seen your alert"),
+    ).toBeTruthy();
   });
 
   it("a neighbour gets the safety message", async () => {
     (useLocalSearchParams as jest.Mock).mockReturnValue({ id: "al1" });
-    mockFetch((c) => (c.url.endsWith("/received/") ? new Response(null, { status: 204 }) : undefined));
+    mockFetch((c) =>
+      c.url.endsWith("/received/")
+        ? new Response(null, { status: 204 })
+        : undefined,
+    );
     renderWithClient(<AlertScreen />);
-    expect(await screen.findByText(/A neighbour raised an emergency alert/)).toBeTruthy();
+    expect(
+      await screen.findByText(/A neighbour raised an emergency alert/),
+    ).toBeTruthy();
+  });
+});
+
+describe("security concern", () => {
+  const sent = (o: Record<string, unknown> = {}) => ({
+    id: "sr1",
+    estate: "es1",
+    estate_name: "Palm Grove Estate",
+    description: "Two men with guns at the back fence right now",
+    where: "Back fence",
+    category: "violence",
+    urgency: "critical",
+    status: "open",
+    call_police: true,
+    note: "",
+    created_at: "2026-10-15T09:00:00Z",
+    handled_at: null,
+    ...o,
+  });
+
+  it("sends a report and tells the resident to call 112 when someone may be in danger", async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ estate: "es1" });
+    const calls: Call[] = [];
+    mockFetch((c) => {
+      if (c.url.endsWith("/me/security-reports/") && c.method === "POST") {
+        calls.push(c);
+        return json(201, sent());
+      }
+      if (c.url.endsWith("/me/security-reports/"))
+        return json(
+          200,
+          page([
+            sent({
+              id: "old",
+              description: "Gate light broken",
+              urgency: "low",
+              call_police: false,
+              status: "resolved",
+              note: "Bulb replaced",
+            }),
+          ]),
+        );
+      return undefined;
+    });
+    renderWithClient(<ReportConcern />);
+    expect(
+      screen.getByText(/Emergency\? Use the panic button or call 112/),
+    ).toBeTruthy();
+    expect(await screen.findByText("Security: Bulb replaced")).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText("What did you see?"), "odd");
+    fireEvent.press(screen.getByRole("button", { name: "Send to security" }));
+    expect(calls).toHaveLength(0); // too short
+    fireEvent.changeText(
+      screen.getByLabelText("What did you see?"),
+      "Two men with guns at the back fence right now",
+    );
+    fireEvent.changeText(
+      screen.getByLabelText("Where (optional)"),
+      "Back fence",
+    );
+    fireEvent.press(screen.getByRole("button", { name: "Send to security" }));
+    expect(
+      await screen.findByText(
+        "If you or anyone is in danger now, call 112 and use the panic button.",
+      ),
+    ).toBeTruthy();
+    expect(calls[0]!.body).toEqual({
+      estate: "es1",
+      description: "Two men with guns at the back fence right now",
+      where: "Back fence",
+    });
+    expect(screen.getByText(/security was alerted straight away/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Call 112" })).toBeTruthy();
   });
 });

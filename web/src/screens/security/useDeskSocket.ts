@@ -4,11 +4,25 @@ import { API_URL } from "../../lib/config";
 import { refreshAccess, session } from "../../lib/session";
 import type { DeskAlert } from "../../lib/types";
 
-export type DeskEvent = { type: "alert.new" | "alert.updated"; alert: DeskAlert };
+/** A resident's security report as the desk socket sends it (under the "alert" key, like alerts). */
+export interface DeskReport {
+  id: string;
+  kind: "report";
+  urgency: "low" | "medium" | "high" | "critical";
+  category: string;
+  summary: string;
+  where: string;
+}
+export type DeskEvent =
+  | { type: "alert.new" | "alert.updated"; alert: DeskAlert }
+  | { type: "report.new" | "report.updated"; report: DeskReport };
 export type SocketState = "live" | "connecting";
 
 /** ws(s)://<api host>/ws/estates/<id>/desk/ (same host as the page when VITE_API_URL is empty). */
-export function deskSocketUrl(estateId: string, origin = window.location.origin): string {
+export function deskSocketUrl(
+  estateId: string,
+  origin = window.location.origin,
+): string {
   return `${(API_URL || origin).replace(/^http/, "ws")}/ws/estates/${estateId}/desk/`;
 }
 
@@ -19,7 +33,10 @@ const MAX_BACKOFF_MS = 30_000;
  * Live security-desk events for one estate. The token goes in the first message, not the URL. On a drop
  * it reconnects with backoff; the desk also polls, so nothing is missed while it's "connecting".
  */
-export function useDeskSocket(estateId: string | null, onEvent: (e: DeskEvent) => void): SocketState {
+export function useDeskSocket(
+  estateId: string | null,
+  onEvent: (e: DeskEvent) => void,
+): SocketState {
   const [state, setState] = useState<SocketState>("connecting");
   const handler = useRef(onEvent);
   useEffect(() => {
@@ -38,9 +55,12 @@ export function useDeskSocket(estateId: string | null, onEvent: (e: DeskEvent) =
       if (!session.getAccess()) await refreshAccess();
       if (stopped) return;
       ws = new WebSocket(deskSocketUrl(estateId));
-      ws.onopen = () => ws?.send(JSON.stringify({ type: "auth", token: session.getAccess() ?? "" }));
+      ws.onopen = () =>
+        ws?.send(
+          JSON.stringify({ type: "auth", token: session.getAccess() ?? "" }),
+        );
       ws.onmessage = (msg) => {
-        let data: { type?: string; alert?: DeskAlert };
+        let data: { type?: string; alert?: DeskAlert & DeskReport };
         try {
           data = JSON.parse(String(msg.data)) as typeof data;
         } catch {
@@ -49,9 +69,20 @@ export function useDeskSocket(estateId: string | null, onEvent: (e: DeskEvent) =
         if (data.type === "ready") {
           backoff = 2_000;
           setState("live");
-          ping = setInterval(() => ws?.send(JSON.stringify({ type: "ping" })), PING_MS);
-        } else if ((data.type === "alert.new" || data.type === "alert.updated") && data.alert) {
+          ping = setInterval(
+            () => ws?.send(JSON.stringify({ type: "ping" })),
+            PING_MS,
+          );
+        } else if (
+          (data.type === "alert.new" || data.type === "alert.updated") &&
+          data.alert
+        ) {
           handler.current({ type: data.type, alert: data.alert });
+        } else if (
+          (data.type === "report.new" || data.type === "report.updated") &&
+          data.alert
+        ) {
+          handler.current({ type: data.type, report: data.alert });
         }
       };
       ws.onclose = (ev) => {
@@ -79,7 +110,10 @@ export function useDeskSocket(estateId: string | null, onEvent: (e: DeskEvent) =
 /** A short two-tone beep for a new alert (silently skipped where audio isn't allowed). */
 export function beep() {
   try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const Ctx =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
     if (!Ctx) return;
     const ctx = new Ctx();
     [880, 660, 880].forEach((freq, i) => {

@@ -898,6 +898,38 @@
       "empty": "Your estate office hasn't added rules or information yet.",
       "ask": "Ask a question about the estate",
       "askHint": "The Homesika assistant answers from your estate's rules and information."
+    },
+    "report": {
+      "title": "Report a security concern",
+      "button": "Report a security concern",
+      "buttonHint": "For things that aren't an emergency, like a broken fence light or a stranger hanging around",
+      "emergency": "Emergency? Use the panic button or call 112. This form is for things that can wait a few minutes.",
+      "what": "What did you see?",
+      "whatHint": "What, where and when. Say it in your own words.",
+      "where": "Where (optional)",
+      "whereHint": "e.g. Gate 1, behind Block C",
+      "send": "Send to security",
+      "tooShort": "Tell us a little more: what, where and when.",
+      "sent": "Sent to estate security",
+      "sentBody": "Security will look at it. You'll see their note here when they've dealt with it.",
+      "urgentSent": "This looked urgent, so security was alerted straight away.",
+      "danger": "If you or anyone is in danger now, call 112 and use the panic button.",
+      "mine": "Your reports",
+      "none": "You haven't reported anything yet.",
+      "note": "Security: {{note}}",
+      "aiNote": "Homesika uses AI to sort reports so the urgent ones reach security first. A person on the security team reads every report.",
+      "urgency": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "critical": "Critical"
+      },
+      "statuses": {
+        "open": "Sent",
+        "acknowledged": "Seen by security",
+        "resolved": "Resolved",
+        "dismissed": "Closed"
+      }
     }
   },
   "referral": {

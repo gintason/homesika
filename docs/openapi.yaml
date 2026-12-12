@@ -1589,6 +1589,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedAnnouncementList'
           description: ''
+  /api/v1/me/estates/info/:
+    get:
+      operationId: me_estates_info_list
+      description: The estate's published rules and information.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: estate
+        schema:
+          type: string
+        required: true
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - me
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEstateInfoList'
+          description: ''
   /api/v1/me/estates/join/:
     post:
       operationId: me_estates_join_create
@@ -1916,6 +1949,86 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReferralSummary'
+          description: ''
+  /api/v1/me/security-reports/:
+    get:
+      operationId: me_security_reports_list
+      description: Security concerns I reported. Emergencies use the panic button
+        instead.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - me
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMySecurityReportList'
+          description: ''
+    post:
+      operationId: me_security_reports_create
+      description: Security concerns I reported. Emergencies use the panic button
+        instead.
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecurityReportCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SecurityReportCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SecurityReportCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MySecurityReport'
+          description: ''
+  /api/v1/me/security-reports/{id}/:
+    get:
+      operationId: me_security_reports_retrieve
+      description: Security concerns I reported. Emergencies use the panic button
+        instead.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this security report.
+        required: true
+      tags:
+      - me
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MySecurityReport'
           description: ''
   /api/v1/me/tickets/:
     get:
@@ -2666,6 +2779,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/AlertDetail'
           description: ''
+  /api/v1/orgs/{org_id}/alerts/digest/:
+    get:
+      operationId: orgs_alerts_digest_retrieve
+      description: 'Security summary: counts from records, plus an AI-written summary
+        checked against the counts.'
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+      - in: query
+        name: estate
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orgs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecurityDigest'
+          description: ''
   /api/v1/orgs/{org_id}/alerts/drill/:
     post:
       operationId: orgs_alerts_drill_create
@@ -3398,6 +3543,206 @@ paths:
               schema:
                 $ref: '#/components/schemas/DuesPlan'
           description: ''
+  /api/v1/orgs/{org_id}/estate-info/:
+    get:
+      operationId: orgs_estate_info_list
+      description: The estate's rules and information. Residents see published ones;
+        the assistant answers from them.
+      parameters:
+      - in: query
+        name: estate
+        schema:
+          type: string
+        description: Only this estate
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orgs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EstateInfo'
+          description: ''
+    post:
+      operationId: orgs_estate_info_create
+      description: The estate's rules and information. Residents see published ones;
+        the assistant answers from them.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstateInfo'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EstateInfo'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EstateInfo'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstateInfo'
+          description: ''
+  /api/v1/orgs/{org_id}/estate-info/{id}/:
+    get:
+      operationId: orgs_estate_info_retrieve
+      description: The estate's rules and information. Residents see published ones;
+        the assistant answers from them.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this estate info.
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orgs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstateInfo'
+          description: ''
+    put:
+      operationId: orgs_estate_info_update
+      description: The estate's rules and information. Residents see published ones;
+        the assistant answers from them.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this estate info.
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstateInfo'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EstateInfo'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EstateInfo'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstateInfo'
+          description: ''
+    patch:
+      operationId: orgs_estate_info_partial_update
+      description: The estate's rules and information. Residents see published ones;
+        the assistant answers from them.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this estate info.
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEstateInfo'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEstateInfo'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEstateInfo'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstateInfo'
+          description: ''
+    delete:
+      operationId: orgs_estate_info_destroy
+      description: The estate's rules and information. Residents see published ones;
+        the assistant answers from them.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this estate info.
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orgs
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/orgs/{org_id}/estate-members/:
     get:
       operationId: orgs_estate_members_list
@@ -6210,6 +6555,217 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/orgs/{org_id}/security-reports/:
+    get:
+      operationId: orgs_security_reports_list
+      description: Residents' security reports for the desk, sorted by rules and read
+        by AI. Newest first.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: estate
+        schema:
+          type: string
+        description: Only this estate
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - all
+          - closed
+          - open
+        description: Default open.
+      - in: query
+        name: urgency
+        schema:
+          type: string
+          enum:
+          - critical
+          - high
+          - low
+          - medium
+      tags:
+      - orgs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSecurityReportList'
+          description: ''
+  /api/v1/orgs/{org_id}/security-reports/{id}/:
+    get:
+      operationId: orgs_security_reports_retrieve
+      description: Residents' security reports for the desk, sorted by rules and read
+        by AI. Newest first.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this security report.
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orgs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecurityReport'
+          description: ''
+  /api/v1/orgs/{org_id}/security-reports/{id}/acknowledge/:
+    post:
+      operationId: orgs_security_reports_acknowledge_create
+      description: Residents' security reports for the desk, sorted by rules and read
+        by AI. Newest first.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this security report.
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecurityReportHandle'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SecurityReportHandle'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SecurityReportHandle'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecurityReport'
+          description: ''
+  /api/v1/orgs/{org_id}/security-reports/{id}/dismiss/:
+    post:
+      operationId: orgs_security_reports_dismiss_create
+      description: Residents' security reports for the desk, sorted by rules and read
+        by AI. Newest first.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this security report.
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecurityReportHandle'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SecurityReportHandle'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SecurityReportHandle'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecurityReport'
+          description: ''
+  /api/v1/orgs/{org_id}/security-reports/{id}/resolve/:
+    post:
+      operationId: orgs_security_reports_resolve_create
+      description: Residents' security reports for the desk, sorted by rules and read
+        by AI. Newest first.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this security report.
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecurityReportHandle'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SecurityReportHandle'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SecurityReportHandle'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecurityReport'
+          description: ''
   /api/v1/orgs/{org_id}/settlement-accounts/:
     get:
       operationId: orgs_settlement_accounts_list
@@ -7723,6 +8279,18 @@ components:
       - responding_at
       - silent
       - status
+    AlertContext:
+      type: object
+      properties:
+        recent_reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/RelatedReport'
+        earlier_alerts_same_house_30d:
+          type: integer
+      required:
+      - earlier_alerts_same_house_30d
+      - recent_reports
     AlertDeliveryAudienceEnum:
       enum:
       - staff
@@ -7843,6 +8411,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/Metrics'
           readOnly: true
+        related:
+          allOf:
+          - $ref: '#/components/schemas/AlertContext'
+          readOnly: true
       required:
       - acknowledged_at
       - channel
@@ -7861,6 +8433,7 @@ components:
       - notes
       - raised_by_name
       - raised_by_phone
+      - related
       - responding_at
       - silent
       - status
@@ -9235,6 +9808,57 @@ components:
       required:
       - address
       - name
+    EstateInfo:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        estate:
+          type: string
+          format: uuid
+        category:
+          $ref: '#/components/schemas/EstateInfoCategoryEnum'
+        title:
+          type: string
+          maxLength: 120
+        body:
+          type: string
+          maxLength: 3000
+        is_published:
+          type: boolean
+        sort_order:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - body
+      - estate
+      - id
+      - title
+      - updated_at
+    EstateInfoCategoryEnum:
+      enum:
+      - rules
+      - payments
+      - services
+      - contacts
+      - security
+      - other
+      type: string
+      description: |-
+        * `rules` - Rules
+        * `payments` - Payments and dues
+        * `services` - Services
+        * `contacts` - Contacts
+        * `security` - Security and gate
+        * `other` - Other
     EstateMemberRoleEnum:
       enum:
       - resident
@@ -10909,6 +11533,69 @@ components:
       - start_date
       - unit
       - unit_label
+    MySecurityReport:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        estate:
+          type: string
+          format: uuid
+          readOnly: true
+        estate_name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        where:
+          type: string
+          readOnly: true
+          description: e.g. Gate 1, behind Block C
+        category:
+          allOf:
+          - $ref: '#/components/schemas/SecurityReportCategoryEnum'
+          readOnly: true
+        urgency:
+          allOf:
+          - $ref: '#/components/schemas/SecurityReportUrgencyEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SecurityReportStatusEnum'
+          readOnly: true
+        call_police:
+          type: boolean
+          readOnly: true
+          description: 'True when someone may be in danger now: tell them to call
+            112 and use the panic button.'
+        note:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        handled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - call_police
+      - category
+      - created_at
+      - description
+      - estate
+      - estate_name
+      - handled_at
+      - id
+      - note
+      - status
+      - urgency
+      - where
     MyVoucher:
       type: object
       properties:
@@ -11307,6 +11994,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DuesPlan'
+    PaginatedEstateInfoList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EstateInfo'
     PaginatedEstateList:
       type: object
       required:
@@ -11497,6 +12203,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MyEstate'
+    PaginatedMySecurityReportList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MySecurityReport'
     PaginatedOrderList:
       type: object
       required:
@@ -11554,6 +12279,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Payment'
+    PaginatedSecurityReportList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SecurityReport'
     PaginatedTicketList:
       type: object
       required:
@@ -11707,6 +12451,35 @@ components:
           type: integer
           readOnly: true
         created_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedEstateInfo:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        estate:
+          type: string
+          format: uuid
+        category:
+          $ref: '#/components/schemas/EstateInfoCategoryEnum'
+        title:
+          type: string
+          maxLength: 120
+        body:
+          type: string
+          maxLength: 3000
+        is_published:
+          type: boolean
+        sort_order:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        updated_at:
           type: string
           format: date-time
           readOnly: true
@@ -13107,6 +13880,26 @@ components:
       - first_name
       - last_name
       - phone_number
+    RelatedReport:
+      type: object
+      properties:
+        category:
+          type: string
+        urgency:
+          type: string
+        where:
+          type: string
+        summary:
+          type: string
+        at:
+          type: string
+          format: date-time
+      required:
+      - at
+      - category
+      - summary
+      - urgency
+      - where
     RentFrequencyEnum:
       enum:
       - monthly
@@ -13224,6 +14017,238 @@ components:
           type: string
           format: date-time
           nullable: true
+    SecurityDigest:
+      type: object
+      properties:
+        facts:
+          $ref: '#/components/schemas/SecurityDigestFacts'
+        summary:
+          type: string
+        patterns:
+          type: array
+          items:
+            type: string
+        suggestions:
+          type: array
+          items:
+            type: string
+        written_by:
+          $ref: '#/components/schemas/WrittenByEnum'
+      required:
+      - facts
+      - patterns
+      - suggestions
+      - summary
+      - written_by
+    SecurityDigestFacts:
+      type: object
+      properties:
+        days:
+          type: integer
+        alerts:
+          type: integer
+        alerts_by_kind:
+          type: object
+          additionalProperties:
+            type: integer
+        false_alarms:
+          type: integer
+        alerts_open:
+          type: integer
+        reports:
+          type: integer
+        reports_by_category:
+          type: object
+          additionalProperties:
+            type: integer
+        reports_urgent:
+          type: integer
+        reports_open:
+          type: integer
+        busiest_time:
+          type: string
+          nullable: true
+        repeated_places:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+      - alerts
+      - alerts_by_kind
+      - alerts_open
+      - busiest_time
+      - days
+      - false_alarms
+      - repeated_places
+      - reports
+      - reports_by_category
+      - reports_open
+      - reports_urgent
+    SecurityReport:
+      type: object
+      description: The security desk's view of a report.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        estate:
+          type: string
+          format: uuid
+          readOnly: true
+        estate_name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        where:
+          type: string
+          readOnly: true
+          description: e.g. Gate 1, behind Block C
+        category:
+          allOf:
+          - $ref: '#/components/schemas/SecurityReportCategoryEnum'
+          readOnly: true
+        urgency:
+          allOf:
+          - $ref: '#/components/schemas/SecurityReportUrgencyEnum'
+          readOnly: true
+        danger_now:
+          type: boolean
+          readOnly: true
+          description: Someone may be in danger right now
+        summary:
+          type: string
+          readOnly: true
+        recommended_action:
+          type: string
+          readOnly: true
+        triaged_by:
+          type: string
+          readOnly: true
+          description: rules, or ai once the AI has read it
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SecurityReportStatusEnum'
+          readOnly: true
+        reporter_name:
+          type: string
+          readOnly: true
+        reporter_phone:
+          type: string
+          readOnly: true
+        house:
+          type: string
+          readOnly: true
+        staff_notified_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        handled_by_name:
+          type: string
+          readOnly: true
+        handled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        note:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category
+      - created_at
+      - danger_now
+      - description
+      - estate
+      - estate_name
+      - handled_at
+      - handled_by_name
+      - house
+      - id
+      - note
+      - recommended_action
+      - reporter_name
+      - reporter_phone
+      - staff_notified_at
+      - status
+      - summary
+      - triaged_by
+      - urgency
+      - where
+    SecurityReportCategoryEnum:
+      enum:
+      - suspicious
+      - intrusion
+      - theft
+      - violence
+      - fire_hazard
+      - infrastructure
+      - noise
+      - other
+      type: string
+      description: |-
+        * `suspicious` - Suspicious person or vehicle
+        * `intrusion` - Break-in or trespass
+        * `theft` - Theft
+        * `violence` - Fight, threat or violence
+        * `fire_hazard` - Fire or gas hazard
+        * `infrastructure` - Broken fence, light, gate or camera
+        * `noise` - Noise or disturbance
+        * `other` - Other
+    SecurityReportCreate:
+      type: object
+      properties:
+        estate:
+          type: string
+          format: uuid
+        description:
+          type: string
+          maxLength: 1000
+        where:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - description
+      - estate
+    SecurityReportHandle:
+      type: object
+      properties:
+        note:
+          type: string
+          default: ''
+          maxLength: 500
+    SecurityReportStatusEnum:
+      enum:
+      - open
+      - acknowledged
+      - resolved
+      - dismissed
+      type: string
+      description: |-
+        * `open` - Open
+        * `acknowledged` - Seen by security
+        * `resolved` - Resolved
+        * `dismissed` - Dismissed
+    SecurityReportUrgencyEnum:
+      enum:
+      - low
+      - medium
+      - high
+      - critical
+      type: string
+      description: |-
+        * `low` - Low
+        * `medium` - Medium
+        * `high` - High
+        * `critical` - Critical
     SenderEnum:
       enum:
       - person
@@ -14041,6 +15066,14 @@ components:
         * `confirmed` - Confirmed
         * `declined` - Declined
         * `expired` - Link expired
+    WrittenByEnum:
+      enum:
+      - ai
+      - template
+      type: string
+      description: |-
+        * `ai` - ai
+        * `template` - template
   securitySchemes:
     jwtAuth:
       type: http

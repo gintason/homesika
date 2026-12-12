@@ -4,10 +4,34 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Linking, View } from "react-native";
 
-import { alertsApi, estatesApi, type GatePass, type MyAlert, type MyEstate, type PanicKind, type TriggerInput } from "@/api";
-import { Banner, Button, Card, EmptyState, MoneyText, Screen, SkeletonCard, Text } from "@/components";
+import {
+  alertsApi,
+  estatesApi,
+  type GatePass,
+  type MyAlert,
+  type MyEstate,
+  type PanicKind,
+  type TriggerInput,
+} from "@/api";
+import {
+  Banner,
+  Button,
+  Card,
+  EmptyState,
+  MoneyText,
+  Screen,
+  SkeletonCard,
+  Text,
+} from "@/components";
 import { KindChips, PanicButton, ToggleRow } from "@/components/estate";
-import { keys, useAnnouncements, useEstateInfo, useMyAlerts, useMyEstates, usePasses } from "@/hooks/queries";
+import {
+  keys,
+  useAnnouncements,
+  useEstateInfo,
+  useMyAlerts,
+  useMyEstates,
+  usePasses,
+} from "@/hooks/queries";
 import { errorText } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/date";
 import { toKobo } from "@/lib/money";
@@ -22,16 +46,28 @@ export default function EstateHome() {
   const member = list.find((m) => m.status === "approved") ?? list[0];
 
   let content: React.ReactNode;
-  if (estates.isPending) content = <SkeletonCard label={t("common.loading")} lines={4} />;
+  if (estates.isPending)
+    content = <SkeletonCard label={t("common.loading")} lines={4} />;
   else if (estates.error && !estates.data)
-    content = <Banner message={`${t("errors.loadFailed")} ${errorText(estates.error)}`} onRetry={() => estates.refetch()} retryLabel={t("common.retry")} />;
+    content = (
+      <Banner
+        message={`${t("errors.loadFailed")} ${errorText(estates.error)}`}
+        onRetry={() => estates.refetch()}
+        retryLabel={t("common.retry")}
+      />
+    );
   else if (!member)
     content = (
       <EmptyState
         icon="shield-checkmark-outline"
         title={t("estate.joinTitle")}
         body={t("estate.homeJoinBody")}
-        action={<Button title={t("estate.join")} onPress={() => router.push("/estate/join")} />}
+        action={
+          <Button
+            title={t("estate.join")}
+            onPress={() => router.push("/estate/join")}
+          />
+        }
       />
     );
   else if (member.status === "pending")
@@ -40,14 +76,27 @@ export default function EstateHome() {
         <Text variant="heading" accessibilityRole="header">
           {t("estate.pendingTitle")}
         </Text>
-        <Text className="text-ink-600">{t("estate.pendingBody", { estate: member.estate_name, house: member.house })}</Text>
+        <Text className="text-ink-600">
+          {t("estate.pendingBody", {
+            estate: member.estate_name,
+            house: member.house,
+          })}
+        </Text>
       </Card>
     );
-  else if (member.status !== "approved") content = <Banner message={t("estate.suspended", { estate: member.estate_name })} />;
+  else if (member.status !== "approved")
+    content = (
+      <Banner message={t("estate.suspended", { estate: member.estate_name })} />
+    );
   else content = <Member member={member} />;
 
   return (
-    <Screen title={member?.estate_name ?? t("estate.title")} back onRefresh={() => estates.refetch()} refreshing={estates.isRefetching}>
+    <Screen
+      title={member?.estate_name ?? t("estate.title")}
+      back
+      onRefresh={() => estates.refetch()}
+      refreshing={estates.isRefetching}
+    >
       {content}
     </Screen>
   );
@@ -65,26 +114,54 @@ function Member({ member }: { member: MyEstate }) {
         <Card accessibilityLabel={t("estate.duesOwed")}>
           <Text variant="caption">{t("estate.duesOwed")}</Text>
           <MoneyText kobo={owed} currency="NGN" />
-          <Button title={t("estate.payDues")} variant="secondary" onPress={() => router.push("/charges")} />
+          <Button
+            title={t("estate.payDues")}
+            variant="secondary"
+            onPress={() => router.push("/charges")}
+          />
         </Card>
       ) : null}
       <Card>
         <Text variant="heading" accessibilityRole="header">
           {t("estate.passes.title")}
         </Text>
-        {(passes.data ?? []).filter((p) => p.estate === member.estate_id).length === 0 ? (
+        {(passes.data ?? []).filter((p) => p.estate === member.estate_id)
+          .length === 0 ? (
           <Text className="text-ink-600">{t("estate.passes.emptyBody")}</Text>
         ) : (
-          (passes.data ?? []).filter((p) => p.estate === member.estate_id).map((p) => <PassRow key={p.id} pass={p} />)
+          (passes.data ?? [])
+            .filter((p) => p.estate === member.estate_id)
+            .map((p) => <PassRow key={p.id} pass={p} />)
         )}
-        <Button title={t("estate.passes.new")} onPress={() => router.push({ pathname: "/estate/pass", params: { estate: member.estate_id } })} />
+        <Button
+          title={t("estate.passes.new")}
+          onPress={() =>
+            router.push({
+              pathname: "/estate/pass",
+              params: { estate: member.estate_id },
+            })
+          }
+        />
       </Card>
+      <Button
+        title={t("estate.report.button")}
+        variant="secondary"
+        accessibilityHint={t("estate.report.buttonHint")}
+        onPress={() =>
+          router.push({
+            pathname: "/estate/report",
+            params: { estate: member.estate_id },
+          })
+        }
+      />
       <EstateInfoCard estate={member.estate_id} />
       <Card>
         <Text variant="heading" accessibilityRole="header">
           {t("estate.news.title")}
         </Text>
-        {(news.data ?? []).length === 0 ? <Text className="text-ink-600">{t("estate.news.empty")}</Text> : null}
+        {(news.data ?? []).length === 0 ? (
+          <Text className="text-ink-600">{t("estate.news.empty")}</Text>
+        ) : null}
         {(news.data ?? []).slice(0, 5).map((a) => (
           <View key={a.id} className="gap-1 border-t border-surface-line pt-3">
             <Text variant="label">{a.title}</Text>
@@ -110,7 +187,9 @@ function EstateInfoCard({ estate }: { estate: string }) {
       <Text variant="heading" accessibilityRole="header">
         {t("estate.info.title")}
       </Text>
-      {info.data && entries.length === 0 ? <Text className="text-ink-600">{t("estate.info.empty")}</Text> : null}
+      {info.data && entries.length === 0 ? (
+        <Text className="text-ink-600">{t("estate.info.empty")}</Text>
+      ) : null}
       {entries.map((e) => (
         <View key={e.id} className="border-t border-surface-line pt-3">
           <Button
@@ -123,7 +202,12 @@ function EstateInfoCard({ estate }: { estate: string }) {
           {open === e.id ? <Text>{e.body}</Text> : null}
         </View>
       ))}
-      <Button title={t("estate.info.ask")} variant="secondary" accessibilityHint={t("estate.info.askHint")} onPress={() => router.push("/help")} />
+      <Button
+        title={t("estate.info.ask")}
+        variant="secondary"
+        accessibilityHint={t("estate.info.askHint")}
+        onPress={() => router.push("/help")}
+      />
     </Card>
   );
 }
@@ -142,7 +226,11 @@ function PassRow({ pass }: { pass: GatePass }) {
     }
   };
   return (
-    <View className="gap-1 border-t border-surface-line pt-3" accessible accessibilityLabel={`${pass.visitor_name}, ${t("estate.passes.code")} ${pass.code.split("").join(" ")}`}>
+    <View
+      className="gap-1 border-t border-surface-line pt-3"
+      accessible
+      accessibilityLabel={`${pass.visitor_name}, ${t("estate.passes.code")} ${pass.code.split("").join(" ")}`}
+    >
       <Text variant="label">
         {pass.visitor_name} · {t(`estate.passes.kinds.${pass.kind}`)}
       </Text>
@@ -150,9 +238,15 @@ function PassRow({ pass }: { pass: GatePass }) {
         {pass.code}
       </Text>
       <Text variant="caption" className="text-ink-600">
-        {t("estate.passes.until", { time: formatDateTime(pass.valid_to) })} · {t("estate.passes.uses", { uses: pass.uses, max: pass.max_uses })}
+        {t("estate.passes.until", { time: formatDateTime(pass.valid_to) })} ·{" "}
+        {t("estate.passes.uses", { uses: pass.uses, max: pass.max_uses })}
       </Text>
-      <Button title={t("estate.passes.cancel")} variant="ghost" loading={busy} onPress={() => void cancel()} />
+      <Button
+        title={t("estate.passes.cancel")}
+        variant="ghost"
+        loading={busy}
+        onPress={() => void cancel()}
+      />
     </View>
   );
 }
@@ -177,20 +271,31 @@ function PanicSection({ member }: { member: MyEstate }) {
       .catch(() => {});
   }, []);
 
-  const open = sent && isOpen(sent) ? sent : (alerts.data ?? []).find((a) => a.estate === member.estate_id && isOpen(a));
+  const open =
+    sent && isOpen(sent)
+      ? sent
+      : (alerts.data ?? []).find(
+          (a) => a.estate === member.estate_id && isOpen(a),
+        );
 
   if (!member.panic_enabled) {
     return (
       <Card>
         <Banner tone="info" message={t("estate.panic.off")} />
-        <Button title={t("estate.panic.call112")} variant="destructive" onPress={call112} />
+        <Button
+          title={t("estate.panic.call112")}
+          variant="destructive"
+          onPress={call112}
+        />
       </Card>
     );
   }
 
   const holdStart = () => {
     clientId.current = clientId.current ?? newClientId(); // same id for every retry of this alert
-    location.current = shareLocation ? currentLocation() : Promise.resolve(null);
+    location.current = shareLocation
+      ? currentLocation()
+      : Promise.resolve(null);
   };
 
   const trigger = async () => {
@@ -199,8 +304,17 @@ function PanicSection({ member }: { member: MyEstate }) {
     setFailed(null);
     try {
       // Wait a moment for the location, but never long: the alert matters more.
-      const loc = await Promise.race([location.current ?? Promise.resolve(null), new Promise<null>((r) => setTimeout(() => r(null), 1500))]);
-      const alert = await sendAlert({ estate: member.estate_id, kind: "help", silent, client_id: clientId.current ?? newClientId(), location: loc });
+      const loc = await Promise.race([
+        location.current ?? Promise.resolve(null),
+        new Promise<null>((r) => setTimeout(() => r(null), 1500)),
+      ]);
+      const alert = await sendAlert({
+        estate: member.estate_id,
+        kind: "help",
+        silent,
+        client_id: clientId.current ?? newClientId(),
+        location: loc,
+      });
       setSent(alert);
       clientId.current = null;
       await qc.invalidateQueries({ queryKey: keys.alerts });
@@ -246,8 +360,16 @@ function PanicSection({ member }: { member: MyEstate }) {
         <Text variant="label">{t(`estate.panic.status.${open.status}`)}</Text>
         <Text variant="label">{t("estate.panic.whatsHappening")}</Text>
         <KindChips value={open.kind} onPick={(k) => void setKind(k)} />
-        <Button title={t("estate.panic.call112")} variant="destructive" onPress={call112} />
-        <Button title={t("estate.panic.imSafe")} variant="secondary" onPress={imSafe} />
+        <Button
+          title={t("estate.panic.call112")}
+          variant="destructive"
+          onPress={call112}
+        />
+        <Button
+          title={t("estate.panic.imSafe")}
+          variant="secondary"
+          onPress={imSafe}
+        />
       </Card>
     );
   }
@@ -257,14 +379,30 @@ function PanicSection({ member }: { member: MyEstate }) {
       <Text variant="heading" accessibilityRole="header">
         {t("estate.panic.title")}
       </Text>
-      <PanicButton onHoldStart={holdStart} onTrigger={() => void trigger()} disabled={sending} quiet={silent} />
-      {sending ? <Banner tone="info" message={t("estate.panic.sending")} /> : null}
+      <PanicButton
+        onHoldStart={holdStart}
+        onTrigger={() => void trigger()}
+        disabled={sending}
+        quiet={silent}
+      />
+      {sending ? (
+        <Banner tone="info" message={t("estate.panic.sending")} />
+      ) : null}
       {failed ? (
         <View className="gap-2" accessibilityLiveRegion="assertive">
-          <Banner message={`${t("estate.panic.failed")} ${failed}`} onRetry={() => void trigger()} retryLabel={t("common.retry")} />
+          <Banner
+            message={`${t("estate.panic.failed")} ${failed}`}
+            onRetry={() => void trigger()}
+            retryLabel={t("common.retry")}
+          />
         </View>
       ) : null}
-      <ToggleRow label={t("estate.panic.silent")} hint={t("estate.panic.silentHint")} value={silent} onChange={setSilent} />
+      <ToggleRow
+        label={t("estate.panic.silent")}
+        hint={t("estate.panic.silentHint")}
+        value={silent}
+        onChange={setSilent}
+      />
       <ToggleRow
         label={t("estate.panic.location")}
         hint={t("estate.panic.locationHint")}
@@ -274,7 +412,11 @@ function PanicSection({ member }: { member: MyEstate }) {
           setSecure("panicLocation", v ? "1" : "0").catch(() => {});
         }}
       />
-      <Button title={t("estate.panic.call112")} variant="destructive" onPress={call112} />
+      <Button
+        title={t("estate.panic.call112")}
+        variant="destructive"
+        onPress={call112}
+      />
     </Card>
   );
 }

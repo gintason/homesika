@@ -31,7 +31,8 @@ export default function JoinEstate() {
       await qc.invalidateQueries({ queryKey: keys.estates });
       router.replace("/estate");
     } catch (err) {
-      if (err instanceof ApiError && err.fieldMessage("house")) setErrors({ house: err.fieldMessage("house") });
+      if (err instanceof ApiError && err.fieldMessage("house"))
+        setErrors({ house: err.fieldMessage("house") });
       else setBanner(errorText(err));
     } finally {
       setBusy(false);
@@ -39,7 +40,17 @@ export default function JoinEstate() {
   };
 
   return (
-    <Screen title={t("estate.joinTitle")} back footer={<Button title={t("estate.joinButton")} loading={busy} onPress={() => void submit()} />}>
+    <Screen
+      title={t("estate.joinTitle")}
+      back
+      footer={
+        <Button
+          title={t("estate.joinButton")}
+          loading={busy}
+          onPress={() => void submit()}
+        />
+      }
+    >
       <Text>{t("estate.joinBody")}</Text>
       {banner ? <Banner message={banner} /> : null}
       <TextField
@@ -52,7 +63,14 @@ export default function JoinEstate() {
         maxLength={8}
         onChangeText={(v) => setCode(v.replace(/[^A-Za-z0-9]/g, ""))}
       />
-      <TextField label={t("estate.house")} hint={t("estate.houseHint")} error={errors.house} value={house} maxLength={60} onChangeText={setHouse} />
+      <TextField
+        label={t("estate.house")}
+        hint={t("estate.houseHint")}
+        error={errors.house}
+        value={house}
+        maxLength={60}
+        onChangeText={setHouse}
+      />
     </Screen>
   );
 }

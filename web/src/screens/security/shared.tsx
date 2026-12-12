@@ -1,6 +1,13 @@
 import { useState } from "react";
 
-import { Badge, Button, ConfirmDialog, TextArea, useToast, type BadgeTone } from "../../components";
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  TextArea,
+  useToast,
+  type BadgeTone,
+} from "../../components";
 import { fmt, strings } from "../../i18n";
 import { api } from "../../lib/api";
 import { useOrg } from "../../lib/org";
@@ -32,7 +39,11 @@ type Act = "acknowledge" | "respond" | "resolve" | "false-alarm";
 const OPEN: AlertStatus[] = ["triggered", "acknowledged", "responding"];
 
 /** The buttons that move an alert on, with a note where the incident log needs one. */
-export function AlertActions({ alert }: { alert: Pick<PanicAlert, "id" | "status"> }) {
+export function AlertActions({
+  alert,
+}: {
+  alert: Pick<PanicAlert, "id" | "status">;
+}) {
   const { org, can } = useOrg();
   const toast = useToast();
   const invalidate = useInvalidateOrg();
@@ -46,7 +57,10 @@ export function AlertActions({ alert }: { alert: Pick<PanicAlert, "id" | "status
     setBusy(true);
     setError(null);
     try {
-      await api(`/orgs/${org.id}/alerts/${alert.id}/${kind}/`, { method: "POST", body });
+      await api(`/orgs/${org.id}/alerts/${alert.id}/${kind}/`, {
+        method: "POST",
+        body,
+      });
       await invalidate();
       toast.show(t.done);
       setAct(null);
@@ -124,5 +138,7 @@ export function AlertActions({ alert }: { alert: Pick<PanicAlert, "id" | "status
 }
 
 export function seconds(s: number | null): string {
-  return s === null ? t.notDelivered : fmt(t.firstDelivery, { s: Math.round(s) });
+  return s === null
+    ? t.notDelivered
+    : fmt(t.firstDelivery, { s: Math.round(s) });
 }

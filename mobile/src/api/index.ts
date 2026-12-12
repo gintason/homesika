@@ -39,7 +39,12 @@ export type Challenge = {
   resend_in: number;
 };
 
-export type SignedIn = { next: "done"; user: User; tokens: TokenPair; device_secret: string };
+export type SignedIn = {
+  next: "done";
+  user: User;
+  tokens: TokenPair;
+  device_secret: string;
+};
 export type Verified = { next: "create_pin"; setup_token: string } | SignedIn;
 
 export type RegisterInput = {
@@ -55,7 +60,11 @@ export type RegisterInput = {
 };
 
 /** Cursor pagination (apps/core/pagination.py): `next` is a full URL. */
-export type Page<T> = { next: string | null; previous: string | null; results: T[] };
+export type Page<T> = {
+  next: string | null;
+  previous: string | null;
+  results: T[];
+};
 
 export type LeaseStatus = "active" | "ended" | "terminated";
 
@@ -82,7 +91,12 @@ export type MyLease = {
 };
 
 export type ChargeStatus = "open" | "part_paid" | "paid" | "waived" | "void";
-export type ChargeKind = "rent" | "service_charge" | "deposit" | "dues" | "other";
+export type ChargeKind =
+  | "rent"
+  | "service_charge"
+  | "deposit"
+  | "dues"
+  | "other";
 
 export type Charge = {
   id: string;
@@ -126,9 +140,16 @@ export type Payment = {
   applied_to: { charge: string; description: string; amount: string }[];
 };
 
-export type PayStarted = { reference: string; checkout_url: string; gateway: string };
+export type PayStarted = {
+  reference: string;
+  checkout_url: string;
+  gateway: string;
+};
 export type PayLinkStatus = "pending" | "paid" | "expired" | "cancelled";
-export type PayStatus = { status: PayLinkStatus; receipt_number: string | null };
+export type PayStatus = {
+  status: PayLinkStatus;
+  receipt_number: string | null;
+};
 
 const anon = { method: "POST" as const, auth: false };
 
@@ -136,42 +157,90 @@ const anon = { method: "POST" as const, auth: false };
 const page = <T>(path: string) => api<Page<T>>(path);
 
 export const authApi = {
-  register: (input: RegisterInput) => api<Challenge>("/api/v1/auth/register/", { ...anon, body: input }),
+  register: (input: RegisterInput) =>
+    api<Challenge>("/api/v1/auth/register/", { ...anon, body: input }),
   resend: (challenge_id: string, channel?: OtpChannel) =>
-    api<Challenge>("/api/v1/auth/otp/resend/", { ...anon, body: channel ? { challenge_id, channel } : { challenge_id } }),
-  verify: (challenge_id: string, code: string, device_id: string, device_name: string) =>
-    api<Verified>("/api/v1/auth/otp/verify/", { ...anon, body: { challenge_id, code, device_id, device_name } }),
-  setupPin: (setup_token: string, pin: string, device_id: string, device_name: string) =>
+    api<Challenge>("/api/v1/auth/otp/resend/", {
+      ...anon,
+      body: channel ? { challenge_id, channel } : { challenge_id },
+    }),
+  verify: (
+    challenge_id: string,
+    code: string,
+    device_id: string,
+    device_name: string,
+  ) =>
+    api<Verified>("/api/v1/auth/otp/verify/", {
+      ...anon,
+      body: { challenge_id, code, device_id, device_name },
+    }),
+  setupPin: (
+    setup_token: string,
+    pin: string,
+    device_id: string,
+    device_name: string,
+  ) =>
     api<SignedIn>("/api/v1/auth/pin/setup/", {
       ...anon,
       body: { setup_token, pin, pin_confirm: pin, device_id, device_name },
     }),
   pinLogin: (device_id: string, device_secret: string, pin: string) =>
-    api<{ user: User; tokens: TokenPair }>("/api/v1/auth/pin-login/", { ...anon, body: { device_id, device_secret, pin } }),
+    api<{ user: User; tokens: TokenPair }>("/api/v1/auth/pin-login/", {
+      ...anon,
+      body: { device_id, device_secret, pin },
+    }),
   /** New / reinstalled phone: phone + PIN, then a code. */
   loginStart: (identifier: string, pin: string) =>
-    api<Challenge>("/api/v1/auth/login/", { ...anon, body: { identifier, pin } }),
-  forgotPin: (identifier: string) => api<Challenge>("/api/v1/auth/pin/forgot/", { ...anon, body: { identifier } }),
+    api<Challenge>("/api/v1/auth/login/", {
+      ...anon,
+      body: { identifier, pin },
+    }),
+  forgotPin: (identifier: string) =>
+    api<Challenge>("/api/v1/auth/pin/forgot/", {
+      ...anon,
+      body: { identifier },
+    }),
   logout: (refresh: string, device_id: string) =>
-    api<void>("/api/v1/auth/logout/", { method: "POST", body: { refresh, device_id } }),
+    api<void>("/api/v1/auth/logout/", {
+      method: "POST",
+      body: { refresh, device_id },
+    }),
   me: () => api<User>("/api/v1/me/"),
-  updateMe: (patch: Partial<Pick<User, "first_name" | "last_name" | "preferred_language">>) =>
-    api<User>("/api/v1/me/", { method: "PATCH", body: patch }),
+  updateMe: (
+    patch: Partial<
+      Pick<User, "first_name" | "last_name" | "preferred_language">
+    >,
+  ) => api<User>("/api/v1/me/", { method: "PATCH", body: patch }),
 };
 
 export const tenantApi = {
   leases: () => api<MyLease[]>("/api/v1/me/leases/"),
   /** Outstanding by default; `all` adds history. */
   charges: (opts: { all?: boolean; cursor?: string | null } = {}) =>
-    page<Charge>(opts.cursor ?? `/api/v1/me/charges/?page_size=100${opts.all ? "&all=1" : ""}`),
-  charge: (id: string) => api<Charge>(`/api/v1/me/charges/${encodeURIComponent(id)}/`),
-  payments: (cursor?: string | null) => page<Payment>(cursor ?? "/api/v1/me/payments/"),
-  receiptPath: (paymentId: string) => `/api/v1/me/payments/${encodeURIComponent(paymentId)}/receipt/`,
-  pay: (input: { charges: string[]; amount?: string }, idempotencyKey: string) =>
-    api<PayStarted>("/api/v1/me/pay/", { method: "POST", body: input, idempotencyKey }),
+    page<Charge>(
+      opts.cursor ??
+        `/api/v1/me/charges/?page_size=100${opts.all ? "&all=1" : ""}`,
+    ),
+  charge: (id: string) =>
+    api<Charge>(`/api/v1/me/charges/${encodeURIComponent(id)}/`),
+  payments: (cursor?: string | null) =>
+    page<Payment>(cursor ?? "/api/v1/me/payments/"),
+  receiptPath: (paymentId: string) =>
+    `/api/v1/me/payments/${encodeURIComponent(paymentId)}/receipt/`,
+  pay: (
+    input: { charges: string[]; amount?: string },
+    idempotencyKey: string,
+  ) =>
+    api<PayStarted>("/api/v1/me/pay/", {
+      method: "POST",
+      body: input,
+      idempotencyKey,
+    }),
   /** Public: verifies with the gateway if still pending. */
   payStatus: (reference: string) =>
-    api<PayStatus>(`/api/v1/pay/${encodeURIComponent(reference)}/status/`, { auth: false }),
+    api<PayStatus>(`/api/v1/pay/${encodeURIComponent(reference)}/status/`, {
+      auth: false,
+    }),
 };
 
 /** All outstanding charges (follows cursors; tenants rarely have more than one page). */
@@ -194,7 +263,12 @@ export async function allOutstandingCharges(): Promise<Charge[]> {
  *   listings  -> backend/apps/listings/views.py (Public* views; PublicListingSerializer)
  */
 
-export type PendingActionStatus = "proposed" | "executed" | "rejected" | "expired" | "failed";
+export type PendingActionStatus =
+  | "proposed"
+  | "executed"
+  | "rejected"
+  | "expired"
+  | "failed";
 
 export type PendingAction = {
   id: string;
@@ -240,9 +314,16 @@ export const assistantApi = {
   history: () => api<ChatHistory>("/api/v1/assistant/messages/?channel=app"),
   /** idempotencyKey: one per message, reused on retry, so the server never stores a message twice. */
   send: (text: string, idempotencyKey: string) =>
-    api<AssistantReply>("/api/v1/assistant/messages/", { method: "POST", body: { text, channel: "app" }, idempotencyKey }),
+    api<AssistantReply>("/api/v1/assistant/messages/", {
+      method: "POST",
+      body: { text, channel: "app" },
+      idempotencyKey,
+    }),
   decide: (actionId: string, decision: "confirm" | "reject") =>
-    api<AssistantReply>(`/api/v1/assistant/actions/${encodeURIComponent(actionId)}/${decision}/`, { method: "POST" }),
+    api<AssistantReply>(
+      `/api/v1/assistant/actions/${encodeURIComponent(actionId)}/${decision}/`,
+      { method: "POST" },
+    ),
   clear: () => api<void>("/api/v1/assistant/messages/", { method: "DELETE" }),
 };
 
@@ -250,10 +331,19 @@ export type WhatsAppPref = { opted_in: boolean };
 
 export const whatsappApi = {
   get: () => api<WhatsAppPref>("/api/v1/me/whatsapp/"),
-  set: (opted_in: boolean) => api<WhatsAppPref>("/api/v1/me/whatsapp/", { method: "PUT", body: { opted_in } }),
+  set: (opted_in: boolean) =>
+    api<WhatsAppPref>("/api/v1/me/whatsapp/", {
+      method: "PUT",
+      body: { opted_in },
+    }),
 };
 
-export type ListingPhoto = { id: string; url: string; caption: string; position: number };
+export type ListingPhoto = {
+  id: string;
+  url: string;
+  caption: string;
+  position: number;
+};
 export type ViewingSlot = { id: string; starts_at: string; ends_at: string };
 
 export type PublicListing = {
@@ -276,9 +366,17 @@ export type PublicListing = {
 
 export type PublicListingDetail = PublicListing & { slots: ViewingSlot[] };
 
-export type ListingFilters = { area?: string; max_rent?: string; bedrooms?: number | null };
+export type ListingFilters = {
+  area?: string;
+  max_rent?: string;
+  bedrooms?: number | null;
+};
 
-export type EnquiryInput = { name: string; phone_number: string; message?: string };
+export type EnquiryInput = {
+  name: string;
+  phone_number: string;
+  message?: string;
+};
 
 const publicGet = <T>(path: string) => api<T>(path, { auth: false });
 
@@ -292,21 +390,36 @@ export const listingsApi = {
     const qs = q.toString();
     return publicGet<PublicListing[]>(`/api/v1/listings/${qs ? `?${qs}` : ""}`);
   },
-  detail: (ref: string) => publicGet<PublicListingDetail>(`/api/v1/listings/${encodeURIComponent(ref)}/`),
+  detail: (ref: string) =>
+    publicGet<PublicListingDetail>(
+      `/api/v1/listings/${encodeURIComponent(ref)}/`,
+    ),
   book: (ref: string, input: EnquiryInput & { slot: string }) =>
-    api<{ status: "booked"; starts_at: string }>(`/api/v1/listings/${encodeURIComponent(ref)}/book/`, {
-      method: "POST",
-      auth: false,
-      body: input,
-    }),
+    api<{ status: "booked"; starts_at: string }>(
+      `/api/v1/listings/${encodeURIComponent(ref)}/book/`,
+      {
+        method: "POST",
+        auth: false,
+        body: input,
+      },
+    ),
   enquire: (ref: string, input: EnquiryInput) =>
-    api<{ status: "received" }>(`/api/v1/listings/${encodeURIComponent(ref)}/enquire/`, { method: "POST", auth: false, body: input }),
+    api<{ status: "received" }>(
+      `/api/v1/listings/${encodeURIComponent(ref)}/enquire/`,
+      { method: "POST", auth: false, body: input },
+    ),
 };
 
 /** Features as display strings (the API field is free-form JSON). */
 export function listingFeatures(features: unknown): string[] {
   if (!Array.isArray(features)) return [];
-  return features.filter((f): f is string | number => typeof f === "string" || typeof f === "number").map(String).filter(Boolean);
+  return features
+    .filter(
+      (f): f is string | number =>
+        typeof f === "string" || typeof f === "number",
+    )
+    .map(String)
+    .filter(Boolean);
 }
 
 /* ---- Phase 3: bills ---------------------------------------------------------------------------
@@ -341,9 +454,19 @@ export type Biller = {
 };
 
 /** POST /bills/verify/: the meter / smartcard owner. `details` varies by provider (e.g. customer_address). */
-export type BillCustomer = { customer_id: string; name: string; details: Record<string, unknown> };
+export type BillCustomer = {
+  customer_id: string;
+  name: string;
+  details: Record<string, unknown>;
+};
 
-export type BillOrderStatus = "awaiting_payment" | "processing" | "delivered" | "refund_pending" | "refunded" | "expired";
+export type BillOrderStatus =
+  | "awaiting_payment"
+  | "processing"
+  | "delivered"
+  | "refund_pending"
+  | "refunded"
+  | "expired";
 
 export type BillOrder = {
   id: string;
@@ -387,7 +510,12 @@ export type BillOrderInput = {
   unit?: string;
 };
 
-export type IntlCountry = { code: string; name: string; currency: string; calling_code: string };
+export type IntlCountry = {
+  code: string;
+  name: string;
+  currency: string;
+  calling_code: string;
+};
 export type IntlOperator = {
   operator_id: string;
   name: string;
@@ -407,22 +535,41 @@ export type IntlLookup = { phone: string; operator: IntlOperator };
 export const billsApi = {
   /** Public. Not paginated. */
   catalogue: (category: BillCategory) =>
-    publicGet<Biller[]>(`/api/v1/bills/catalogue/?category=${encodeURIComponent(category)}`),
+    publicGet<Biller[]>(
+      `/api/v1/bills/catalogue/?category=${encodeURIComponent(category)}`,
+    ),
   verify: (input: { biller: string; plan?: string; customer_id: string }) =>
     api<BillCustomer>("/api/v1/bills/verify/", { method: "POST", body: input }),
   /** idempotencyKey: one per submission, reused when retrying the same submission. */
   createOrder: (input: BillOrderInput, idempotencyKey: string) =>
-    api<BillOrder>("/api/v1/bills/orders/", { method: "POST", body: input, idempotencyKey }),
-  orders: (cursor?: string | null) => page<BillOrder>(cursor ?? "/api/v1/bills/orders/"),
+    api<BillOrder>("/api/v1/bills/orders/", {
+      method: "POST",
+      body: input,
+      idempotencyKey,
+    }),
+  orders: (cursor?: string | null) =>
+    page<BillOrder>(cursor ?? "/api/v1/bills/orders/"),
   /** International airtime (Reloadly): countries, network lookup, order. */
   intlCountries: () => api<IntlCountry[]>("/api/v1/bills/intl/countries/"),
   intlLookup: (country: string, phone: string) =>
-    api<IntlLookup>("/api/v1/bills/intl/lookup/", { method: "POST", body: { country, phone } }),
-  intlOrder: (input: { country: string; phone: string; amount: string }, idempotencyKey: string) =>
-    api<BillOrder>("/api/v1/bills/intl/orders/", { method: "POST", body: input, idempotencyKey }),
+    api<IntlLookup>("/api/v1/bills/intl/lookup/", {
+      method: "POST",
+      body: { country, phone },
+    }),
+  intlOrder: (
+    input: { country: string; phone: string; amount: string },
+    idempotencyKey: string,
+  ) =>
+    api<BillOrder>("/api/v1/bills/intl/orders/", {
+      method: "POST",
+      body: input,
+      idempotencyKey,
+    }),
   /** Polling this also asks the gateway whether an unpaid order has been paid. */
-  order: (id: string) => api<BillOrder>(`/api/v1/bills/orders/${encodeURIComponent(id)}/`),
-  receiptPath: (id: string) => `/api/v1/bills/orders/${encodeURIComponent(id)}/receipt/`,
+  order: (id: string) =>
+    api<BillOrder>(`/api/v1/bills/orders/${encodeURIComponent(id)}/`),
+  receiptPath: (id: string) =>
+    `/api/v1/bills/orders/${encodeURIComponent(id)}/receipt/`,
 };
 
 /* ---- Phase 4: repairs and artisans ----------------------------------------------------------------
@@ -462,11 +609,31 @@ export const TRADES: Trade[] = [
   "locksmith",
   "other",
 ];
-export type TicketStatus = "awaiting_approval" | "approved" | "assigned" | "in_progress" | "done" | "confirmed" | "rejected" | "cancelled";
+export type TicketStatus =
+  | "awaiting_approval"
+  | "approved"
+  | "assigned"
+  | "in_progress"
+  | "done"
+  | "confirmed"
+  | "rejected"
+  | "cancelled";
 export type TicketPriority = "low" | "normal" | "urgent" | "emergency";
-export type JobStatus = "offered" | "accepted" | "declined" | "on_site" | "completed" | "confirmed" | "cancelled";
+export type JobStatus =
+  | "offered"
+  | "accepted"
+  | "declined"
+  | "on_site"
+  | "completed"
+  | "confirmed"
+  | "cancelled";
 
-export type TicketPhoto = { id: string; stage: "report" | "completion"; url: string | null; created_at: string };
+export type TicketPhoto = {
+  id: string;
+  stage: "report" | "completion";
+  url: string | null;
+  created_at: string;
+};
 export type TicketEvent = {
   id: string;
   kind: string;
@@ -506,7 +673,14 @@ export type Ticket = {
   description: string;
   access_notes: string;
   channel: "app" | "web" | "whatsapp";
-  unit: { id: string; label: string; property: string; address: string; city: string; organization: string };
+  unit: {
+    id: string;
+    label: string;
+    property: string;
+    address: string;
+    city: string;
+    organization: string;
+  };
   closed_reason: string;
   done_at: string | null;
   confirmed_at: string | null;
@@ -527,7 +701,12 @@ export type ReportInput = {
   access_notes?: string;
 };
 
-export type CheckStatus = "not_started" | "processing" | "pending" | "passed" | "failed";
+export type CheckStatus =
+  | "not_started"
+  | "processing"
+  | "pending"
+  | "passed"
+  | "failed";
 export type VoucherKind = "guarantor" | "reference";
 export type MyVoucher = {
   id: string;
@@ -604,7 +783,12 @@ export type VoucherInput = {
   occupation?: string;
   address?: string;
 };
-export const ID_TYPES = ["nin", "drivers_licence", "voters_card", "passport"] as const;
+export const ID_TYPES = [
+  "nin",
+  "drivers_licence",
+  "voters_card",
+  "passport",
+] as const;
 export type IdType = (typeof ID_TYPES)[number];
 
 /** GET /artisans/me/jobs/ (the artisan's view: address and tenant contact only once accepted). */
@@ -632,52 +816,151 @@ export type ArtisanJob = {
     photos: TicketPhoto[];
     events: TicketEvent[];
   };
-  location: { area: string; state: string; address?: string; property?: string; unit?: string };
+  location: {
+    area: string;
+    state: string;
+    address?: string;
+    property?: string;
+    unit?: string;
+  };
   contact: { name: string; phone_number: string } | null;
   rating: { score: number; comment: string } | null;
-  can: ("accept" | "decline" | "schedule" | "start" | "complete" | "comment" | "photo")[];
+  can: (
+    | "accept"
+    | "decline"
+    | "schedule"
+    | "start"
+    | "complete"
+    | "comment"
+    | "photo"
+  )[];
 };
 
 const enc = encodeURIComponent;
 
 export const repairsApi = {
-  list: (cursor?: string | null) => page<Ticket>(cursor ?? "/api/v1/me/tickets/?status=all"),
+  list: (cursor?: string | null) =>
+    page<Ticket>(cursor ?? "/api/v1/me/tickets/?status=all"),
   get: (id: string) => api<Ticket>(`/api/v1/me/tickets/${enc(id)}/`),
   report: (input: ReportInput, idempotencyKey: string) =>
-    api<Ticket>("/api/v1/me/tickets/", { method: "POST", body: input, idempotencyKey }),
-  addPhoto: (id: string, form: FormData) => api<TicketPhoto>(`/api/v1/me/tickets/${enc(id)}/photos/`, { method: "POST", body: form }),
-  cancel: (id: string, reason: string) => api<Ticket>(`/api/v1/me/tickets/${enc(id)}/cancel/`, { method: "POST", body: { reason } }),
-  confirm: (id: string) => api<Ticket>(`/api/v1/me/tickets/${enc(id)}/confirm/`, { method: "POST" }),
-  reopen: (id: string, note: string) => api<Ticket>(`/api/v1/me/tickets/${enc(id)}/reopen/`, { method: "POST", body: { note } }),
+    api<Ticket>("/api/v1/me/tickets/", {
+      method: "POST",
+      body: input,
+      idempotencyKey,
+    }),
+  addPhoto: (id: string, form: FormData) =>
+    api<TicketPhoto>(`/api/v1/me/tickets/${enc(id)}/photos/`, {
+      method: "POST",
+      body: form,
+    }),
+  cancel: (id: string, reason: string) =>
+    api<Ticket>(`/api/v1/me/tickets/${enc(id)}/cancel/`, {
+      method: "POST",
+      body: { reason },
+    }),
+  confirm: (id: string) =>
+    api<Ticket>(`/api/v1/me/tickets/${enc(id)}/confirm/`, { method: "POST" }),
+  reopen: (id: string, note: string) =>
+    api<Ticket>(`/api/v1/me/tickets/${enc(id)}/reopen/`, {
+      method: "POST",
+      body: { note },
+    }),
   rate: (id: string, score: number, comment: string) =>
-    api<Ticket>(`/api/v1/me/tickets/${enc(id)}/rate/`, { method: "POST", body: { score, comment } }),
-  comment: (id: string, note: string) => api<TicketEvent>(`/api/v1/me/tickets/${enc(id)}/comments/`, { method: "POST", body: { note } }),
+    api<Ticket>(`/api/v1/me/tickets/${enc(id)}/rate/`, {
+      method: "POST",
+      body: { score, comment },
+    }),
+  comment: (id: string, note: string) =>
+    api<TicketEvent>(`/api/v1/me/tickets/${enc(id)}/comments/`, {
+      method: "POST",
+      body: { note },
+    }),
 };
 
 export const artisanApi = {
   me: () => api<MyArtisan>("/api/v1/artisans/me/"),
-  apply: (input: ApplyInput) => api<MyArtisan>("/api/v1/artisans/apply/", { method: "POST", body: input }),
-  update: (patch: Partial<Pick<MyArtisan, "is_available" | "trades" | "service_areas" | "address" | "city" | "state" | "bio">>) =>
-    api<MyArtisan>("/api/v1/artisans/me/", { method: "PATCH", body: patch }),
-  submitId: (form: FormData) => api<MyArtisan>("/api/v1/artisans/me/verification/id/", { method: "POST", body: form }),
+  apply: (input: ApplyInput) =>
+    api<MyArtisan>("/api/v1/artisans/apply/", { method: "POST", body: input }),
+  update: (
+    patch: Partial<
+      Pick<
+        MyArtisan,
+        | "is_available"
+        | "trades"
+        | "service_areas"
+        | "address"
+        | "city"
+        | "state"
+        | "bio"
+      >
+    >,
+  ) => api<MyArtisan>("/api/v1/artisans/me/", { method: "PATCH", body: patch }),
+  submitId: (form: FormData) =>
+    api<MyArtisan>("/api/v1/artisans/me/verification/id/", {
+      method: "POST",
+      body: form,
+    }),
   submitAddressProof: (form: FormData) =>
-    api<MyArtisan>("/api/v1/artisans/me/verification/address/", { method: "POST", body: form }),
+    api<MyArtisan>("/api/v1/artisans/me/verification/address/", {
+      method: "POST",
+      body: form,
+    }),
   requestReview: (kind: "id" | "address") =>
-    api<MyArtisan>("/api/v1/artisans/me/verification/review/", { method: "POST", body: { kind } }),
-  addVoucher: (input: VoucherInput) => api<MyVoucher>("/api/v1/artisans/me/verification/vouchers/", { method: "POST", body: input }),
-  resendVoucher: (id: string) => api<MyVoucher>(`/api/v1/artisans/me/verification/vouchers/${enc(id)}/resend/`, { method: "POST" }),
-  removeVoucher: (id: string) => api<void>(`/api/v1/artisans/me/verification/vouchers/${enc(id)}/`, { method: "DELETE" }),
-  jobs: (status: "active" | "history", cursor?: string | null) => page<ArtisanJob>(cursor ?? `/api/v1/artisans/me/jobs/?status=${status}`),
+    api<MyArtisan>("/api/v1/artisans/me/verification/review/", {
+      method: "POST",
+      body: { kind },
+    }),
+  addVoucher: (input: VoucherInput) =>
+    api<MyVoucher>("/api/v1/artisans/me/verification/vouchers/", {
+      method: "POST",
+      body: input,
+    }),
+  resendVoucher: (id: string) =>
+    api<MyVoucher>(
+      `/api/v1/artisans/me/verification/vouchers/${enc(id)}/resend/`,
+      { method: "POST" },
+    ),
+  removeVoucher: (id: string) =>
+    api<void>(`/api/v1/artisans/me/verification/vouchers/${enc(id)}/`, {
+      method: "DELETE",
+    }),
+  jobs: (status: "active" | "history", cursor?: string | null) =>
+    page<ArtisanJob>(cursor ?? `/api/v1/artisans/me/jobs/?status=${status}`),
   job: (id: string) => api<ArtisanJob>(`/api/v1/artisans/me/jobs/${enc(id)}/`),
   accept: (id: string, scheduled_for: string | null) =>
-    api<ArtisanJob>(`/api/v1/artisans/me/jobs/${enc(id)}/accept/`, { method: "POST", body: { scheduled_for } }),
-  decline: (id: string, reason: string) => api<ArtisanJob>(`/api/v1/artisans/me/jobs/${enc(id)}/decline/`, { method: "POST", body: { reason } }),
+    api<ArtisanJob>(`/api/v1/artisans/me/jobs/${enc(id)}/accept/`, {
+      method: "POST",
+      body: { scheduled_for },
+    }),
+  decline: (id: string, reason: string) =>
+    api<ArtisanJob>(`/api/v1/artisans/me/jobs/${enc(id)}/decline/`, {
+      method: "POST",
+      body: { reason },
+    }),
   schedule: (id: string, scheduled_for: string) =>
-    api<ArtisanJob>(`/api/v1/artisans/me/jobs/${enc(id)}/schedule/`, { method: "POST", body: { scheduled_for } }),
-  start: (id: string) => api<ArtisanJob>(`/api/v1/artisans/me/jobs/${enc(id)}/start/`, { method: "POST" }),
-  complete: (id: string, note: string) => api<ArtisanJob>(`/api/v1/artisans/me/jobs/${enc(id)}/complete/`, { method: "POST", body: { note } }),
-  addPhoto: (id: string, form: FormData) => api<TicketPhoto>(`/api/v1/artisans/me/jobs/${enc(id)}/photos/`, { method: "POST", body: form }),
-  comment: (id: string, note: string) => api<TicketEvent>(`/api/v1/artisans/me/jobs/${enc(id)}/comments/`, { method: "POST", body: { note } }),
+    api<ArtisanJob>(`/api/v1/artisans/me/jobs/${enc(id)}/schedule/`, {
+      method: "POST",
+      body: { scheduled_for },
+    }),
+  start: (id: string) =>
+    api<ArtisanJob>(`/api/v1/artisans/me/jobs/${enc(id)}/start/`, {
+      method: "POST",
+    }),
+  complete: (id: string, note: string) =>
+    api<ArtisanJob>(`/api/v1/artisans/me/jobs/${enc(id)}/complete/`, {
+      method: "POST",
+      body: { note },
+    }),
+  addPhoto: (id: string, form: FormData) =>
+    api<TicketPhoto>(`/api/v1/artisans/me/jobs/${enc(id)}/photos/`, {
+      method: "POST",
+      body: form,
+    }),
+  comment: (id: string, note: string) =>
+    api<TicketEvent>(`/api/v1/artisans/me/jobs/${enc(id)}/comments/`, {
+      method: "POST",
+      body: { note },
+    }),
 };
 
 // ---- Estates, gate passes and panic alerts (Phase 5): backend/apps/estates, backend/apps/security ----
@@ -708,7 +991,13 @@ export type Announcement = {
 
 export type EstateInfoEntry = {
   id: string;
-  category: "rules" | "payments" | "services" | "contacts" | "security" | "other";
+  category:
+    | "rules"
+    | "payments"
+    | "services"
+    | "contacts"
+    | "security"
+    | "other";
   title: string;
   body: string;
 };
@@ -741,9 +1030,22 @@ export type GatePassInput = {
   note: string;
 };
 
-export const PANIC_KINDS = ["help", "robbery", "kidnapping", "fire", "medical", "suspicious_person"] as const;
+export const PANIC_KINDS = [
+  "help",
+  "robbery",
+  "kidnapping",
+  "fire",
+  "medical",
+  "suspicious_person",
+] as const;
 export type PanicKind = (typeof PANIC_KINDS)[number];
-export type AlertStatus = "triggered" | "acknowledged" | "responding" | "resolved" | "false_alarm" | "cancelled";
+export type AlertStatus =
+  | "triggered"
+  | "acknowledged"
+  | "responding"
+  | "resolved"
+  | "false_alarm"
+  | "cancelled";
 
 /** POST/GET /me/alerts/ (MyAlertSerializer): an alert I raised. */
 export type MyAlert = {
@@ -783,33 +1085,94 @@ export type DeskAlert = {
 
 export const estatesApi = {
   mine: () => page<MyEstate>("/api/v1/me/estates/"),
-  join: (code: string, house: string) => api<MyEstate>("/api/v1/me/estates/join/", { method: "POST", body: { code, house } }),
-  announcements: (estate: string) => api<Announcement[]>(`/api/v1/me/estates/announcements/?estate=${enc(estate)}`),
+  join: (code: string, house: string) =>
+    api<MyEstate>("/api/v1/me/estates/join/", {
+      method: "POST",
+      body: { code, house },
+    }),
+  announcements: (estate: string) =>
+    api<Announcement[]>(
+      `/api/v1/me/estates/announcements/?estate=${enc(estate)}`,
+    ),
   /** The estate's published rules and information (the assistant answers from these). */
-  info: (estate: string) => api<EstateInfoEntry[]>(`/api/v1/me/estates/info/?estate=${enc(estate)}`),
-  passes: (status: "active" | "all" = "active") => page<GatePass>(`/api/v1/me/gate-passes/?status=${status}`),
+  info: (estate: string) =>
+    api<EstateInfoEntry[]>(`/api/v1/me/estates/info/?estate=${enc(estate)}`),
+  passes: (status: "active" | "all" = "active") =>
+    page<GatePass>(`/api/v1/me/gate-passes/?status=${status}`),
   createPass: (input: GatePassInput, idempotencyKey: string) =>
-    api<GatePass>("/api/v1/me/gate-passes/", { method: "POST", body: input, idempotencyKey }),
-  cancelPass: (id: string) => api<GatePass>(`/api/v1/me/gate-passes/${enc(id)}/cancel/`, { method: "POST" }),
+    api<GatePass>("/api/v1/me/gate-passes/", {
+      method: "POST",
+      body: input,
+      idempotencyKey,
+    }),
+  cancelPass: (id: string) =>
+    api<GatePass>(`/api/v1/me/gate-passes/${enc(id)}/cancel/`, {
+      method: "POST",
+    }),
 };
 
 export const alertsApi = {
   /** Safe to retry with the same client_id: the server returns the same alert (200) instead of a new one. */
-  trigger: (input: TriggerInput) => api<MyAlert>("/api/v1/me/alerts/", { method: "POST", body: input }),
+  trigger: (input: TriggerInput) =>
+    api<MyAlert>("/api/v1/me/alerts/", { method: "POST", body: input }),
   get: (id: string) => api<MyAlert>(`/api/v1/me/alerts/${enc(id)}/`),
   mine: () => page<MyAlert>("/api/v1/me/alerts/"),
-  setKind: (id: string, kind: PanicKind) => api<MyAlert>(`/api/v1/me/alerts/${enc(id)}/kind/`, { method: "POST", body: { kind } }),
-  cancel: (id: string) => api<MyAlert>(`/api/v1/me/alerts/${enc(id)}/cancel/`, { method: "POST" }),
-  received: (id: string) => api<void>(`/api/v1/me/alerts/${enc(id)}/received/`, { method: "POST" }),
-  desk: (org: string, id: string) => api<DeskAlert>(`/api/v1/orgs/${enc(org)}/alerts/${enc(id)}/`),
+  setKind: (id: string, kind: PanicKind) =>
+    api<MyAlert>(`/api/v1/me/alerts/${enc(id)}/kind/`, {
+      method: "POST",
+      body: { kind },
+    }),
+  cancel: (id: string) =>
+    api<MyAlert>(`/api/v1/me/alerts/${enc(id)}/cancel/`, { method: "POST" }),
+  received: (id: string) =>
+    api<void>(`/api/v1/me/alerts/${enc(id)}/received/`, { method: "POST" }),
+  desk: (org: string, id: string) =>
+    api<DeskAlert>(`/api/v1/orgs/${enc(org)}/alerts/${enc(id)}/`),
   deskAction: (org: string, id: string, action: "acknowledge" | "respond") =>
-    api<DeskAlert>(`/api/v1/orgs/${enc(org)}/alerts/${enc(id)}/${action}/`, { method: "POST", body: action === "respond" ? { note: "" } : undefined }),
+    api<DeskAlert>(`/api/v1/orgs/${enc(org)}/alerts/${enc(id)}/${action}/`, {
+      method: "POST",
+      body: action === "respond" ? { note: "" } : undefined,
+    }),
+};
+
+/** Non-emergency security concerns (backend/apps/security/monitoring.py). Rules sort them at once, AI reads them. */
+export type ReportUrgency = "low" | "medium" | "high" | "critical";
+export type MySecurityReport = {
+  id: string;
+  estate: string;
+  estate_name: string;
+  description: string;
+  where: string;
+  category: string;
+  urgency: ReportUrgency;
+  status: "open" | "acknowledged" | "resolved" | "dismissed";
+  /** Someone may be in danger now: tell them to call 112 and use the panic button. */
+  call_police: boolean;
+  note: string;
+  created_at: string;
+  handled_at: string | null;
+};
+
+export const securityReportsApi = {
+  create: (input: { estate: string; description: string; where: string }) =>
+    api<MySecurityReport>("/api/v1/me/security-reports/", {
+      method: "POST",
+      body: input,
+    }),
+  mine: () => page<MySecurityReport>("/api/v1/me/security-reports/"),
 };
 
 export const pushApi = {
   register: (token: string, platform: "android" | "ios") =>
-    api<void>("/api/v1/me/push-devices/", { method: "POST", body: { token, platform } }),
-  unregister: (token: string) => api<void>("/api/v1/me/push-devices/", { method: "DELETE", body: { token } }),
+    api<void>("/api/v1/me/push-devices/", {
+      method: "POST",
+      body: { token, platform },
+    }),
+  unregister: (token: string) =>
+    api<void>("/api/v1/me/push-devices/", {
+      method: "DELETE",
+      body: { token },
+    }),
 };
 
 // ---- Referrals (Phase 6): backend/apps/referrals ----
@@ -829,5 +1192,9 @@ export type ReferralSummary = {
 
 export const referralApi = {
   mine: () => api<ReferralSummary>("/api/v1/me/referral/"),
-  redeem: (code: string) => api<ReferralSummary>("/api/v1/me/referral/redeem/", { method: "POST", body: { code } }),
+  redeem: (code: string) =>
+    api<ReferralSummary>("/api/v1/me/referral/redeem/", {
+      method: "POST",
+      body: { code },
+    }),
 };

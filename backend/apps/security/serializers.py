@@ -5,7 +5,7 @@ import json
 
 from rest_framework import serializers
 
-from .models import AlertDelivery, IncidentNote, PanicAlert
+from .models import AlertDelivery, IncidentNote, PanicAlert, SecurityReport
 
 
 def _location(alert: PanicAlert) -> dict | None:
@@ -229,9 +229,10 @@ class AlertDetailSerializer(AlertSerializer):
     notes = IncidentNoteSerializer(many=True, read_only=True)
     deliveries = DeliverySerializer(many=True, read_only=True)
     metrics = serializers.SerializerMethodField()
+    related = serializers.SerializerMethodField()
 
     class Meta(AlertSerializer.Meta):
-        fields = (*AlertSerializer.Meta.fields, "notes", "deliveries", "metrics")
+        fields = (*AlertSerializer.Meta.fields, "notes", "deliveries", "metrics", "related")
         read_only_fields = fields
 
     def get_metrics(self, obj) -> MetricsSerializer:
@@ -239,9 +240,140 @@ class AlertDetailSerializer(AlertSerializer):
 
         return services.metrics(obj)
 
+    def get_related(self, obj) -> "AlertContextSerializer":
+        """What else is known: reports in the estate in the 24 hours before, earlier alerts from the house."""
+        from . import monitoring
+
+        return monitoring.alert_context(obj)
+
 
 class DeliveryReportSerializer(serializers.Serializer):
     alerts = serializers.IntegerField()
     drills = serializers.IntegerField()
     false_alarms = serializers.IntegerField()
     median_first_delivery_seconds = serializers.FloatField(allow_null=True)
+
+
+# ---- Security reports (non-emergency) and AI monitoring ---------------------------------------------
+
+
+class SecurityReportCreateSerializer(serializers.Serializer):
+    estate = serializers.UUIDField()
+    description = serializers.CharField(max_length=1000)
+    where = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
+
+
+class MySecurityReportSerializer(serializers.ModelSerializer):
+    estate_name = serializers.CharField(source="estate.name", read_only=True)
+    call_police = serializers.SerializerMethodField(
+        help_text="True when someone may be in danger now: tell them to call 112 and use the panic button."
+    )
+
+    class Meta:
+        model = SecurityReport
+        fields = (
+            "id",
+            "estate",
+            "estate_name",
+            "description",
+            "where",
+            "category",
+            "urgency",
+            "status",
+            "call_police",
+            "note",
+            "created_at",
+            "handled_at",
+        )
+        read_only_fields = fields
+
+    def get_call_police(self, obj) -> bool:
+        return obj.danger_now
+
+
+class SecurityReportSerializer(serializers.ModelSerializer):
+    """The security desk's view of a report."""
+
+    estate_name = serializers.CharField(source="estate.name", read_only=True)
+    reporter_name = serializers.SerializerMethodField()
+    reporter_phone = serializers.SerializerMethodField()
+    house = serializers.SerializerMethodField()
+    handled_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SecurityReport
+        fields = (
+            "id",
+            "estate",
+            "estate_name",
+            "description",
+            "where",
+            "category",
+            "urgency",
+            "danger_now",
+            "summary",
+            "recommended_action",
+            "triaged_by",
+            "status",
+            "reporter_name",
+            "reporter_phone",
+            "house",
+            "staff_notified_at",
+            "handled_by_name",
+            "handled_at",
+            "note",
+            "created_at",
+        )
+        read_only_fields = fields
+
+    def get_reporter_name(self, obj) -> str:
+        return (obj.reporter.full_name or "") if obj.reporter_id else ""
+
+    def get_reporter_phone(self, obj) -> str:
+        return obj.reporter.phone_number if obj.reporter_id else ""
+
+    def get_house(self, obj) -> str:
+        unit = obj.member.unit if obj.member_id else None
+        return str(unit) if unit else ""
+
+    def get_handled_by_name(self, obj) -> str:
+        return (obj.handled_by.full_name or obj.handled_by.phone_number) if obj.handled_by_id else ""
+
+
+class SecurityReportHandleSerializer(serializers.Serializer):
+    note = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+
+
+class RelatedReportSerializer(serializers.Serializer):
+    category = serializers.CharField()
+    urgency = serializers.CharField()
+    where = serializers.CharField()
+    summary = serializers.CharField()
+    at = serializers.DateTimeField()
+
+
+class AlertContextSerializer(serializers.Serializer):
+    recent_reports = RelatedReportSerializer(many=True)
+    earlier_alerts_same_house_30d = serializers.IntegerField()
+
+
+class SecurityDigestFactsSerializer(serializers.Serializer):
+    days = serializers.IntegerField()
+    alerts = serializers.IntegerField()
+    alerts_by_kind = serializers.DictField(child=serializers.IntegerField())
+    false_alarms = serializers.IntegerField()
+    alerts_open = serializers.IntegerField()
+    reports = serializers.IntegerField()
+    reports_by_category = serializers.DictField(child=serializers.IntegerField())
+    reports_urgent = serializers.IntegerField()
+    reports_open = serializers.IntegerField()
+    busiest_time = serializers.CharField(allow_null=True)
+    repeated_places = serializers.DictField(child=serializers.IntegerField())
+
+
+class SecurityDigestSerializer(serializers.Serializer):
+    facts = SecurityDigestFactsSerializer()
+    summary = serializers.CharField()
+    patterns = serializers.ListField(child=serializers.CharField())
+    suggestions = serializers.ListField(child=serializers.CharField())
+    written_by = serializers.ChoiceField(choices=["ai", "template"])

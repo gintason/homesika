@@ -127,3 +127,67 @@ class IncidentNote(TimeStampedModel):
 
     class Meta:
         ordering = ("created_at",)
+
+
+class SecurityReport(TimeStampedModel):
+    """A non-emergency security concern from a resident ("a man has been watching the gate", "the fence by
+    Block C is broken"). Fixed rules sort it at once; the AI then reads it, summarises it and may raise its
+    urgency. Urgent reports alert security straight away. Emergencies use the panic button, not this."""
+
+    class Category(models.TextChoices):
+        SUSPICIOUS = "suspicious", _("Suspicious person or vehicle")
+        INTRUSION = "intrusion", _("Break-in or trespass")
+        THEFT = "theft", _("Theft")
+        VIOLENCE = "violence", _("Fight, threat or violence")
+        FIRE = "fire_hazard", _("Fire or gas hazard")
+        INFRASTRUCTURE = "infrastructure", _("Broken fence, light, gate or camera")
+        NOISE = "noise", _("Noise or disturbance")
+        OTHER = "other", _("Other")
+
+    class Urgency(models.TextChoices):
+        LOW = "low", _("Low")
+        MEDIUM = "medium", _("Medium")
+        HIGH = "high", _("High")
+        CRITICAL = "critical", _("Critical")
+
+    class Status(models.TextChoices):
+        OPEN = "open", _("Open")
+        ACKNOWLEDGED = "acknowledged", _("Seen by security")
+        RESOLVED = "resolved", _("Resolved")
+        DISMISSED = "dismissed", _("Dismissed")
+
+    estate = models.ForeignKey("estates.Estate", on_delete=models.CASCADE, related_name="security_reports")
+    reporter = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    member = models.ForeignKey(
+        "estates.EstateMember",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="security_reports",
+    )
+    description = models.TextField(max_length=1000)
+    where = models.CharField(max_length=200, blank=True, help_text=_("e.g. Gate 1, behind Block C"))
+    category = models.CharField(max_length=16, choices=Category.choices, default=Category.OTHER)
+    urgency = models.CharField(max_length=8, choices=Urgency.choices, default=Urgency.MEDIUM, db_index=True)
+    danger_now = models.BooleanField(default=False, help_text=_("Someone may be in danger right now"))
+    summary = models.CharField(max_length=300, blank=True)
+    recommended_action = models.CharField(max_length=300, blank=True)
+    triaged_by = models.CharField(
+        max_length=8, default="rules", help_text=_("rules, or ai once the AI has read it")
+    )
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.OPEN, db_index=True)
+    staff_notified_at = models.DateTimeField(null=True, blank=True)
+    handled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    handled_at = models.DateTimeField(null=True, blank=True)
+    note = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        indexes = [models.Index(fields=["estate", "status", "-created_at"])]
+
+    def __str__(self):
+        return f"{self.get_category_display()} @ {self.estate} ({self.urgency})"

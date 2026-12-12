@@ -899,6 +899,38 @@
       "empty": "Your estate office never add rules or information yet.",
       "ask": "Ask question about the estate",
       "askHint": "Homesika assistant go answer from your estate rules and information."
+    },
+    "report": {
+      "title": "Report security wahala",
+      "button": "Report security wahala",
+      "buttonHint": "For tins wey no be emergency, like fence light wey spoil or stranger wey dey hang around",
+      "emergency": "Emergency? Use the panic button or call 112. This form na for tins wey fit wait small.",
+      "what": "Wetin you see?",
+      "whatHint": "Wetin happen, where and when. Talk am your own way.",
+      "where": "Where (no be must)",
+      "whereHint": "e.g. Gate 1, behind Block C",
+      "send": "Send am to security",
+      "tooShort": "Tell us small more: wetin, where and when.",
+      "sent": "We don send am to estate security",
+      "sentBody": "Security go check am. You go see their note here when dem don handle am.",
+      "urgentSent": "E be like say e urgent, so we don alert security sharp sharp.",
+      "danger": "If you or anybody dey for danger now, call 112 and use the panic button.",
+      "mine": "Your reports",
+      "none": "You never report anything yet.",
+      "note": "Security: {{note}}",
+      "aiNote": "Homesika dey use AI arrange reports so the urgent ones go reach security first. Person for security team dey read every report.",
+      "urgency": {
+        "low": "Small",
+        "medium": "Medium",
+        "high": "High",
+        "critical": "Very serious"
+      },
+      "statuses": {
+        "open": "Don send",
+        "acknowledged": "Security don see am",
+        "resolved": "Dem don settle am",
+        "dismissed": "Dem don close am"
+      }
     }
   },
   "referral": {

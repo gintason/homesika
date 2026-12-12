@@ -12,8 +12,8 @@ from rest_framework.response import Response
 from apps.estates.models import Estate
 from apps.orgs.permissions import OrgScopedMixin
 
-from . import services
-from .models import AlertDelivery, IncidentNote, PanicAlert
+from . import monitoring, services
+from .models import AlertDelivery, IncidentNote, PanicAlert, SecurityReport
 from .serializers import (
     AlertDetailSerializer,
     AlertNoteSerializer,
@@ -23,6 +23,11 @@ from .serializers import (
     IncidentNoteSerializer,
     KindSerializer,
     MyAlertSerializer,
+    MySecurityReportSerializer,
+    SecurityDigestSerializer,
+    SecurityReportCreateSerializer,
+    SecurityReportHandleSerializer,
+    SecurityReportSerializer,
     TriggerSerializer,
 )
 
@@ -124,6 +129,7 @@ class OrgAlertViewSet(
         "notes": "security.respond",
         "kind": "security.respond",
         "drill": "estate.manage",
+        "digest": "security.view",
     }
 
     def get_queryset(self):
@@ -245,3 +251,110 @@ class OrgAlertViewSet(
         except ValueError:
             days = 30
         return Response(services.delivery_report(estate, days=days))
+
+    @extend_schema(
+        parameters=[OpenApiParameter("estate", str, required=True), OpenApiParameter("days", int)],
+        responses=SecurityDigestSerializer,
+    )
+    @action(detail=False, methods=["get"])
+    def digest(self, request, *args, **kwargs):
+        """Security summary: counts from records, plus an AI-written summary checked against the counts."""
+        estate = self._estate()
+        if estate is None:
+            from rest_framework import serializers
+
+            raise serializers.ValidationError({"estate": ["Choose an estate."]})
+        try:
+            days = max(1, min(90, int(request.query_params.get("days", 7))))
+        except ValueError:
+            days = 7
+        return Response(monitoring.digest(estate, days=days))
+
+
+# ---- Security reports (non-emergency concerns) ------------------------------------------------------
+
+
+class MyReportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """Security concerns I reported. Emergencies use the panic button instead."""
+
+    queryset = SecurityReport.objects.none()
+    serializer_class = MySecurityReportSerializer
+    cursor_ordering = ("-created_at",)
+
+    def get_queryset(self):
+        return SecurityReport.objects.filter(reporter=self.request.user).select_related("estate")
+
+    @extend_schema(request=SecurityReportCreateSerializer, responses={201: MySecurityReportSerializer})
+    def create(self, request, *args, **kwargs):
+        data = _body(SecurityReportCreateSerializer, request)
+        estate = get_object_or_404(Estate, pk=data["estate"])
+        report = monitoring.submit(
+            user=request.user, estate=estate, description=data["description"], where=data["where"]
+        )
+        return Response(MySecurityReportSerializer(report).data, status=status.HTTP_201_CREATED)
+
+
+URGENCY_FILTER = OpenApiParameter("urgency", str, enum=["low", "medium", "high", "critical"])
+REPORT_STATUS = OpenApiParameter("status", str, enum=["open", "closed", "all"], description="Default open.")
+
+
+class OrgReportViewSet(
+    OrgScopedMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet
+):
+    """Residents' security reports for the desk, sorted by rules and read by AI. Newest first."""
+
+    queryset = SecurityReport.objects.none()
+    serializer_class = SecurityReportSerializer
+    capability_scope = "security"
+    cursor_ordering = ("-created_at",)
+    capabilities = {
+        "list": "security.view",
+        "retrieve": "security.view",
+        "acknowledge": "security.respond",
+        "resolve": "security.respond",
+        "dismiss": "security.respond",
+    }
+
+    def get_queryset(self):
+        return SecurityReport.objects.filter(estate__organization=self.org).select_related(
+            "estate", "reporter", "member__unit", "handled_by"
+        )
+
+    def filter_queryset(self, queryset):
+        if self.action != "list":
+            return queryset
+        p = self.request.query_params
+        if p.get("estate"):
+            queryset = queryset.filter(estate_id=p["estate"])
+        if p.get("urgency"):
+            queryset = queryset.filter(urgency=p["urgency"])
+        value = p.get("status", "open")
+        if value == "open":
+            return queryset.filter(status__in=("open", "acknowledged"))
+        if value == "closed":
+            return queryset.filter(status__in=("resolved", "dismissed"))
+        return queryset
+
+    @extend_schema(parameters=[REPORT_STATUS, ESTATE_FILTER, URGENCY_FILTER])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    def _handle(self, request, new_status):
+        note = _body(SecurityReportHandleSerializer, request)["note"]
+        report = monitoring.handle(self.get_object(), by=request.user, status=new_status, note=note)
+        return Response(SecurityReportSerializer(report).data)
+
+    @extend_schema(request=SecurityReportHandleSerializer, responses=SecurityReportSerializer)
+    @action(detail=True, methods=["post"])
+    def acknowledge(self, request, *args, **kwargs):
+        return self._handle(request, "acknowledged")
+
+    @extend_schema(request=SecurityReportHandleSerializer, responses=SecurityReportSerializer)
+    @action(detail=True, methods=["post"])
+    def resolve(self, request, *args, **kwargs):
+        return self._handle(request, "resolved")
+
+    @extend_schema(request=SecurityReportHandleSerializer, responses=SecurityReportSerializer)
+    @action(detail=True, methods=["post"])
+    def dismiss(self, request, *args, **kwargs):
+        return self._handle(request, "dismissed")

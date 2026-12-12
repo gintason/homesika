@@ -378,6 +378,10 @@ SPECTACULAR_SETTINGS = {
         "VoucherKindEnum": "apps.artisans.models.Voucher.Kind",
         "VoucherStatusEnum": "apps.artisans.models.Voucher.Status",
         "TicketStatusEnum": "apps.maintenance.models.Ticket.Status",
+        "EstateInfoCategoryEnum": "apps.estates.models.EstateInfo.Category",
+        "SecurityReportCategoryEnum": "apps.security.models.SecurityReport.Category",
+        "SecurityReportStatusEnum": "apps.security.models.SecurityReport.Status",
+        "SecurityReportUrgencyEnum": "apps.security.models.SecurityReport.Urgency",
         "TicketPriorityEnum": "apps.maintenance.models.Ticket.Priority",
         "TicketChannelEnum": "apps.maintenance.models.Ticket.Channel",
         "TicketEventKindEnum": "apps.maintenance.models.TicketEvent.Kind",
@@ -455,6 +459,11 @@ CELERY_BEAT_SCHEDULE = {
     "core-retention": {
         "task": "apps.core.tasks.purge_old_data",
         "schedule": crontab(hour=3, minute=17),
+    },
+    "security-weekly-digest": {
+        "task": "apps.security.tasks.weekly_digest",
+        "schedule": crontab(hour=7, minute=41, day_of_week=1),  # Monday morning, Lagos time
+        "options": {"queue": "default"},  # AI work never goes on the alerts queue
     },
     "payments-rent-reminders": {
         "task": "apps.payments.tasks.send_rent_reminders",
