@@ -5,7 +5,7 @@ export type TextVariant = "display" | "title" | "heading" | "body" | "label" | "
 const VARIANTS: Record<TextVariant, string> = {
   display: "font-display text-3xl text-ink-900",
   title: "font-display text-2xl text-ink-900",
-  heading: "font-display-semibold text-xl text-ink-900",
+  heading: "font-display-semibold text-lg text-ink-900",
   body: "font-sans text-base text-ink-800",
   label: "font-semibold text-base text-ink-800",
   // Captions stay at 14 (secondary info only); body copy is never below 16.

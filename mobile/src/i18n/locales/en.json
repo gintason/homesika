@@ -43,7 +43,10 @@
     "title": "Your rent, sorted",
     "subtitle": "See what you owe, pay your landlord safely and keep every receipt in one place.",
     "getStarted": "Create an account",
-    "haveAccount": "I already have an account"
+    "haveAccount": "I already have an account",
+    "point1": "Pay rent and service charges safely",
+    "point2": "Report repairs and track every fix",
+    "point3": "Estate security, visitors and alerts"
   },
   "auth": {
     "signUpTitle": "Create your account",
@@ -119,7 +122,14 @@
     "landlordLine": "Landlord: {{name}}",
     "seePayments": "See payments and receipts",
     "findPlace": "Find a place to rent",
-    "repairsTitle": "Repairs"
+    "repairsTitle": "Repairs",
+    "subtitle": "Your home, rent and estate at a glance",
+    "shortcuts": "Shortcuts",
+    "qaCharges": "My bills",
+    "qaRepair": "Fix a problem",
+    "qaEstate": "Estate & gate",
+    "qaBills": "Airtime & data",
+    "more": "More for you"
   },
   "charges": {
     "title": "Charges",

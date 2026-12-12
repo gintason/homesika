@@ -15,6 +15,8 @@ type Props = {
   children: ReactNode;
   /** Navy header with this title (tab screens). */
   title?: string;
+  /** A line under the title in the navy header. */
+  subtitle?: string;
   back?: boolean;
   /** Extra header controls on the right (e.g. a menu button). */
   headerRight?: ReactNode;
@@ -30,7 +32,7 @@ type Props = {
  * Standard screen: safe area, app background, optional navy header (primary.800) or back button,
  * offline banner, keyboard-aware scroll with pull-to-refresh, and a pinned footer.
  */
-export function Screen({ children, title, back, headerRight, scroll = true, footer, onRefresh, refreshing = false, className = "" }: Props) {
+export function Screen({ children, title, subtitle, back, headerRight, scroll = true, footer, onRefresh, refreshing = false, className = "" }: Props) {
   const { t } = useTranslation();
   const online = useOnline();
   const navy = Boolean(title);
@@ -48,28 +50,32 @@ export function Screen({ children, title, back, headerRight, scroll = true, foot
       edges={["top", "left", "right"]}
     >
       {navy || back ? (
-        <View className={`min-h-12 flex-row items-center gap-2 px-3 py-2 ${navy ? "bg-primary-800" : ""}`}>
+        <View className={`flex-row items-center gap-3 px-4 ${navy ? "bg-primary-800 pb-6 pt-2" : "py-2"}`}>
           {back ? (
             <Pressable
               onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
               hitSlop={8}
-              className="h-12 w-12 items-center justify-center rounded-full"
+              className={`h-12 w-12 items-center justify-center rounded-full ${navy ? "bg-white/10" : "border border-surface-line bg-surface-card"}`}
               accessibilityRole="button"
               accessibilityLabel={t("common.back")}
             >
-              <Ionicons name="chevron-back" size={26} color={navy ? tokens.color.ink.inverse : tokens.color.ink[800]} />
+              <Ionicons name="chevron-back" size={22} color={navy ? tokens.color.ink.inverse : tokens.color.ink[800]} />
             </Pressable>
           ) : null}
           {title ? (
-            <Text variant="heading" className={`flex-1 text-white ${back ? "" : "px-2"}`} accessibilityRole="header">
-              {title}
-            </Text>
+            <View className="flex-1 gap-1">
+              <Text variant="title" className="text-white" accessibilityRole="header">
+                {title}
+              </Text>
+              {subtitle ? <Text className="text-sm text-primary-100">{subtitle}</Text> : null}
+              <View className="mt-1 h-1 w-10 rounded-pill bg-gold-400" accessibilityElementsHidden importantForAccessibility="no" />
+            </View>
           ) : null}
           {headerRight}
         </View>
       ) : null}
       <KeyboardAvoidingView
-        className="flex-1 bg-surface-background"
+        className={`flex-1 bg-surface-background ${navy ? "-mt-3 overflow-hidden rounded-t-xl" : ""}`}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         {scroll ? (

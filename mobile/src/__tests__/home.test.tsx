@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
 
 import Home from "@/app/(app)/(tabs)/index";
 import { useSession } from "@/store/session";
@@ -85,5 +86,27 @@ describe("Home: my rent", () => {
   it("reads the shared design tokens", () => {
     expect(tokens.color.primary[800]).toBe("#0B2B63");
     expect(tokens.size.touchTarget).toBe(48);
+  });
+});
+
+describe("Home: shortcuts", () => {
+  it("offers a repair shortcut only when there is an active home, and each tile navigates", async () => {
+    mockFetch(routes([lease], page([])));
+    renderWithClient(<Home />);
+    await screen.findByText("You're all paid up");
+    fireEvent.press(screen.getByRole("button", { name: "Fix a problem" }));
+    expect(router.push).toHaveBeenCalledWith("/repairs/new");
+    fireEvent.press(screen.getByRole("button", { name: "My bills" }));
+    expect(router.push).toHaveBeenCalledWith("/charges");
+    fireEvent.press(screen.getByRole("button", { name: "Estate & gate" }));
+    expect(router.push).toHaveBeenCalledWith("/estate");
+  });
+
+  it("hides the repair shortcut without a home", async () => {
+    mockFetch(routes([], page([])));
+    renderWithClient(<Home />);
+    await screen.findByText("Nothing to show yet");
+    expect(screen.queryByRole("button", { name: "Fix a problem" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Airtime & data" })).toBeTruthy();
   });
 });

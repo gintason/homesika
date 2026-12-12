@@ -21,7 +21,7 @@ export function Badge({ status, label }: { status: BadgeStatus; label?: string }
   const { t } = useTranslation();
   const tone = TONES[status];
   return (
-    <View className={`self-start rounded-pill px-3 py-1 ${tone.box}`}>
+    <View className={`self-start rounded-pill px-2.5 py-0.5 ${tone.box}`}>
       <Text variant="caption" className={`font-semibold ${tone.text}`}>
         {label ?? t(`charges.status.${status}`)}
       </Text>

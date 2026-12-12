@@ -21,9 +21,13 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
   const [focused, setFocused] = useState(false);
   const border = error ? "border-danger-500" : focused ? "border-primary-500" : "border-ink-400";
   return (
-    <View className="gap-1">
-      <Text variant="label">{label}</Text>
-      <View className={`min-h-12 flex-row items-center rounded-md border-2 bg-white px-3 ${border}`}>
+    <View className="gap-1.5">
+      <Text variant="label" className="text-sm text-ink-800">
+        {label}
+      </Text>
+      <View
+        className={`min-h-12 flex-row items-center rounded-lg border-2 px-3.5 ${border} ${focused ? "bg-white" : "bg-surface-card"}`}
+      >
         {prefix ? (
           <Text variant="label" className="mr-2 text-ink-600" accessibilityElementsHidden importantForAccessibility="no">
             {prefix}

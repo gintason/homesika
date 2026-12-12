@@ -44,7 +44,10 @@
     "title": "Your rent, e don set",
     "subtitle": "See wetin you owe, pay your landlord safe, and keep all your receipt for one place.",
     "getStarted": "Open account",
-    "haveAccount": "I get account before"
+    "haveAccount": "I get account before",
+    "point1": "Pay rent and service charge with peace of mind",
+    "point2": "Report wetin spoil, follow am till dem fix am",
+    "point3": "Estate security, visitors and alarm"
   },
   "auth": {
     "signUpTitle": "Open your account",
@@ -120,7 +123,14 @@
     "landlordLine": "Landlord: {{name}}",
     "seePayments": "See payments and receipts",
     "findPlace": "Find house wey you fit rent",
-    "repairsTitle": "Repairs"
+    "repairsTitle": "Repairs",
+    "subtitle": "Your house, rent and estate for one place",
+    "shortcuts": "Quick links",
+    "qaCharges": "My bills",
+    "qaRepair": "Fix problem",
+    "qaEstate": "Estate & gate",
+    "qaBills": "Airtime & data",
+    "more": "Other things"
   },
   "charges": {
     "title": "Wetin I owe",

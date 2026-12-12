@@ -31,6 +31,10 @@ module.exports = {
     ),
     spacing: Object.fromEntries(Object.entries(t.space).map(([k, v]) => [k, `${v}px`])),
     borderRadius: { none: "0", ...Object.fromEntries(Object.entries(t.radius).map(([k, v]) => [k, `${v}px`])), full: "9999px" },
+    extend: {
+      // Half steps between the token scale's values, for icons, avatars and chips (same as the web).
+      spacing: { 0.5: "2px", 1.5: "6px", 2.5: "10px", 3.5: "14px", 7: "28px", 9: "36px", 11: "44px", 14: "56px", 18: "72px" },
+    },
   },
   plugins: [],
 };
