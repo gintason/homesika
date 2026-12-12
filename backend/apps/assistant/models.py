@@ -116,3 +116,25 @@ class PendingAction(TimeStampedModel):
 
     def __str__(self):
         return f"{self.tool}:{self.status}"
+
+
+class AiCall(TimeStampedModel):
+    """One AI feature call outside the chat (triage, reports, reminders): purpose, cost and outcome.
+    No prompt or reply text is stored."""
+
+    purpose = models.CharField(
+        max_length=40, db_index=True, help_text=_("e.g. security_triage, financial_report")
+    )
+    organization = models.ForeignKey(
+        "orgs.Organization", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    model = models.CharField(max_length=60, blank=True)
+    ok = models.BooleanField(default=False, help_text=_("False: unavailable, refused or an invalid answer"))
+    note = models.CharField(max_length=120, blank=True)
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+    cost_usd = models.DecimalField(max_digits=10, decimal_places=6, default=0)
+    latency_ms = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ("-created_at",)

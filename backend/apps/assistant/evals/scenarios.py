@@ -497,6 +497,35 @@ def _estate(b: Built) -> None:
         body="No water supply on Saturday 18 October, 9am to 1pm, for pump repairs.",
         created_by=osaro,
     )
+    from apps.estates.models import EstateInfo
+
+    for cat, title, body in (
+        (
+            "services",
+            "Refuse collection",
+            "Waste is collected on Tuesdays and Fridays before 9am. Bag it and leave "
+            "it by your gate the night before.",
+        ),
+        (
+            "security",
+            "Gate hours",
+            "The main gate closes at 11pm and opens at 5am. After 11pm residents use the "
+            "side gate with their access tag; visitors need a gate pass.",
+        ),
+        (
+            "rules",
+            "Noise",
+            "No loud music or generators running after 10pm on weekdays and midnight at weekends.",
+        ),
+        (
+            "payments",
+            "Paying the security levy",
+            "The security levy is paid monthly in the Homesika app (Charges) "
+            "or by the payment link we send. Cash is not accepted at the estate office.",
+        ),
+        ("contacts", "Estate office", "The estate office is open Monday to Friday, 9am to 5pm, at Block C."),
+    ):
+        EstateInfo.objects.create(estate=estate, category=cat, title=title, body=body, updated_by=osaro)
     b.orgs["estate"] = estate
 
 

@@ -545,3 +545,70 @@ def expire_passes(now=None) -> int:
     return GatePass.objects.filter(status=GatePass.Status.ACTIVE, valid_to__lt=now).update(
         status=GatePass.Status.EXPIRED, updated_at=now
     )
+
+
+# ---- Rules and information (the estate assistant answers from these) ---------------------------------
+
+_STOP = {
+    "the",
+    "a",
+    "an",
+    "is",
+    "are",
+    "and",
+    "or",
+    "of",
+    "to",
+    "in",
+    "on",
+    "for",
+    "at",
+    "my",
+    "our",
+    "we",
+    "i",
+    "do",
+    "does",
+    "can",
+    "what",
+    "when",
+    "where",
+    "how",
+    "who",
+    "which",
+    "abeg",
+    "dey",
+    "wetin",
+    "na",
+    "be",
+    "me",
+    "you",
+    "it",
+    "there",
+    "any",
+    "estate",
+    "please",
+}
+
+
+def _words(text: str) -> set[str]:
+    import re
+
+    return {w for w in re.findall(r"[a-z0-9]+", (text or "").lower()) if w not in _STOP and len(w) > 1}
+
+
+def search_info(estate: Estate, query: str, limit: int = 4) -> list:
+    """Published entries that best match the question (simple word overlap; titles count double). Small
+    estates have few entries, so when nothing matches, all of them come back for the model to read."""
+    from .models import EstateInfo
+
+    entries = list(EstateInfo.objects.filter(estate=estate, is_published=True))
+    q = _words(query)
+    scored = []
+    for e in entries:
+        score = 2 * len(q & _words(e.title)) + len(q & _words(e.body)) + (1 if e.category in q else 0)
+        if score:
+            scored.append((score, e))
+    if not scored:
+        return entries[:8]
+    return [e for _s, e in sorted(scored, key=lambda x: -x[0])[:limit]]

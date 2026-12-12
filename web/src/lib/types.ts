@@ -859,3 +859,18 @@ export interface Analytics {
     false_alarms_30d: number;
   };
 }
+
+// ---- AI features (Phase 7) ----------------------------------------------------------------------------
+
+export type EstateInfoCategory = "rules" | "payments" | "services" | "contacts" | "security" | "other";
+/** GET /orgs/{org}/estate-info/?estate=: the estate's rules and information (the assistant answers from these). */
+export interface EstateInfo {
+  id: string;
+  estate: string;
+  category: EstateInfoCategory;
+  title: string;
+  body: string;
+  is_published: boolean;
+  sort_order: number;
+  updated_at: ISODateTime;
+}

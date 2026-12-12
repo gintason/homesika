@@ -7,7 +7,7 @@ import { Alert, Linking, View } from "react-native";
 import { alertsApi, estatesApi, type GatePass, type MyAlert, type MyEstate, type PanicKind, type TriggerInput } from "@/api";
 import { Banner, Button, Card, EmptyState, MoneyText, Screen, SkeletonCard, Text } from "@/components";
 import { KindChips, PanicButton, ToggleRow } from "@/components/estate";
-import { keys, useAnnouncements, useMyAlerts, useMyEstates, usePasses } from "@/hooks/queries";
+import { keys, useAnnouncements, useEstateInfo, useMyAlerts, useMyEstates, usePasses } from "@/hooks/queries";
 import { errorText } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/date";
 import { toKobo } from "@/lib/money";
@@ -79,6 +79,7 @@ function Member({ member }: { member: MyEstate }) {
         )}
         <Button title={t("estate.passes.new")} onPress={() => router.push({ pathname: "/estate/pass", params: { estate: member.estate_id } })} />
       </Card>
+      <EstateInfoCard estate={member.estate_id} />
       <Card>
         <Text variant="heading" accessibilityRole="header">
           {t("estate.news.title")}
@@ -95,6 +96,35 @@ function Member({ member }: { member: MyEstate }) {
         ))}
       </Card>
     </View>
+  );
+}
+
+/** The estate's rules and information, and a way to ask the assistant about them. */
+function EstateInfoCard({ estate }: { estate: string }) {
+  const { t } = useTranslation();
+  const info = useEstateInfo(estate);
+  const [open, setOpen] = useState<string | null>(null);
+  const entries = info.data ?? [];
+  return (
+    <Card>
+      <Text variant="heading" accessibilityRole="header">
+        {t("estate.info.title")}
+      </Text>
+      {info.data && entries.length === 0 ? <Text className="text-ink-600">{t("estate.info.empty")}</Text> : null}
+      {entries.map((e) => (
+        <View key={e.id} className="border-t border-surface-line pt-3">
+          <Button
+            title={e.title}
+            variant="ghost"
+            accessibilityState={{ expanded: open === e.id }}
+            onPress={() => setOpen(open === e.id ? null : e.id)}
+            className="items-start justify-start px-0"
+          />
+          {open === e.id ? <Text>{e.body}</Text> : null}
+        </View>
+      ))}
+      <Button title={t("estate.info.ask")} variant="secondary" accessibilityHint={t("estate.info.askHint")} onPress={() => router.push("/help")} />
+    </Card>
   );
 }
 

@@ -931,6 +931,28 @@ def my_estate(p: Principal, ctx, estate_id) -> dict:
     }
 
 
+def estate_info(p: Principal, ctx, estate_id, question: str) -> dict:
+    """The estate's own rules, payment details and services, matched to the question."""
+    from apps.estates import services as estates
+    from apps.estates.models import DuesPlan
+
+    m = _estate_member(p, estate_id)
+    entries = estates.search_info(m.estate, question)
+    plans = DuesPlan.objects.filter(estate=m.estate, is_active=True)
+    return {
+        "estate": m.estate.name,
+        "entries": [
+            {"topic": e.get_category_display(), "title": e.title, "text": e.body[:1500]} for e in entries
+        ],
+        "dues_plans": [
+            {"name": d.name, "amount": money(d.amount), "how_often": d.get_frequency_display()} for d in plans
+        ],
+        "gate_instructions": m.estate.gate_instructions or None,
+        "note": "Answer only from these entries and dues plans. If they don't cover the question, say so and "
+        "offer to pass it to the estate office (escalate_to_human, reason user_request).",
+    }
+
+
 def _pass_args(visitor_name: str, visitor_phone, hours: int, max_uses: int):
     from apps.accounts.validators import normalise_phone
 
@@ -1274,6 +1296,15 @@ TOOLS: list[Tool] = [
         {"estate_id": NULL_STR},
         RESIDENT_ROLES,
         my_estate,
+    ),
+    Tool(
+        "estate_info",
+        "The person's estate's own rules and information (bylaws, how and when to pay dues, refuse and "
+        "water days, contacts, gate hours, what's allowed), matched to their question, plus the estate's "
+        "dues plans. Use it for any question about how the estate works.",
+        {"estate_id": NULL_STR, "question": {"type": "string"}},
+        RESIDENT_ROLES,
+        estate_info,
     ),
     Tool(
         "create_gate_pass",

@@ -893,6 +893,12 @@
       "respond": "I dey come",
       "desk": "Open security desk",
       "done": "E don update"
+    },
+    "info": {
+      "title": "Rules & info",
+      "empty": "Your estate office never add rules or information yet.",
+      "ask": "Ask question about the estate",
+      "askHint": "Homesika assistant go answer from your estate rules and information."
     }
   },
   "referral": {

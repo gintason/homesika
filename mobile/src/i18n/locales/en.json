@@ -892,6 +892,12 @@
       "respond": "On my way",
       "desk": "Open the security desk",
       "done": "Updated"
+    },
+    "info": {
+      "title": "Rules & info",
+      "empty": "Your estate office hasn't added rules or information yet.",
+      "ask": "Ask a question about the estate",
+      "askHint": "The Homesika assistant answers from your estate's rules and information."
     }
   },
   "referral": {

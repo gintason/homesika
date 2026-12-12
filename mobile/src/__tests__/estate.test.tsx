@@ -47,6 +47,8 @@ function estateRoutes(alerts: unknown[] = [], extra: (c: Call) => Response | und
     if (c.url.endsWith("/me/estates/")) return json(200, page([member()]));
     if (c.url.includes("/me/estates/announcements/")) return json(200, [{ id: "n1", estate: "es1", title: "Water off", body: "Saturday 9-1", audience: "all", urgent: false, created_at: "2026-10-15T08:00:00Z" }]);
     if (c.url.includes("/me/gate-passes/")) return json(200, page([]));
+    if (c.url.includes("/me/estates/info/"))
+      return json(200, [{ id: "i1", category: "services", title: "Refuse collection", body: "Tuesdays and Fridays before 9am." }]);
     if (c.url.endsWith("/me/alerts/") && c.method === "GET") return json(200, page(alerts));
     return undefined;
   });
@@ -68,6 +70,10 @@ describe("estate home", () => {
     expect(screen.getByText("₦15,000.00")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "New gate pass" }));
     expect(router.push).toHaveBeenCalledWith({ pathname: "/estate/pass", params: { estate: "es1" } });
+    fireEvent.press(await screen.findByRole("button", { name: "Refuse collection" }));
+    expect(screen.getByText("Tuesdays and Fridays before 9am.")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Ask a question about the estate" }));
+    expect(router.push).toHaveBeenCalledWith("/help");
   });
 
   it("asks people who aren't members to join, and shows waiting approval", async () => {

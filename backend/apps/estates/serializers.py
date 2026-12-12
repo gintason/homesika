@@ -328,3 +328,12 @@ class MyEstateSerializer(serializers.ModelSerializer):
     def get_dues_outstanding(self, obj) -> str:
         charges = Charge.objects.filter(dues_link__member=obj, status__in=Charge.OUTSTANDING)
         return str(to_major(sum(c.balance for c in charges), "NGN"))
+
+
+class EstateInfoSerializer(serializers.ModelSerializer):
+    class Meta:
+        from .models import EstateInfo
+
+        model = EstateInfo
+        fields = ("id", "estate", "category", "title", "body", "is_published", "sort_order", "updated_at")
+        read_only_fields = ("id", "updated_at")

@@ -31,6 +31,7 @@ import { formatPhone, isValidNigerianPhone, normalisePhone } from "../../lib/pho
 import { useInvalidateOrg, useOrgQuery, usePaginatedList } from "../../lib/queries";
 import type { Announcement, DuesPlan, Estate, EstateMember, EstateMemberStatus, House, RentFrequency } from "../../lib/types";
 import { QueryState, actionError } from "../shared";
+import { EstateInfoTab } from "./EstateInfoTab";
 import { splitHouses } from "./EstatesList";
 
 const t = strings.estates;
@@ -79,6 +80,7 @@ function EstateView({ estate }: { estate: Estate }) {
           { id: "houses", label: t.tabs.houses, content: <Houses estate={estate} /> },
           { id: "dues", label: t.tabs.dues, content: <Dues estate={estate} /> },
           { id: "announcements", label: t.tabs.announcements, content: <News estate={estate} /> },
+          { id: "info", label: t.tabs.info, content: <EstateInfoTab estate={estate} /> },
           ...(manage ? [{ id: "settings", label: t.tabs.settings, content: <Settings estate={estate} /> }] : []),
         ]}
       />

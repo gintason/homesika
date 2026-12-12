@@ -8,6 +8,7 @@ org_router.register("estate-members", views.MemberViewSet, basename="estate-memb
 org_router.register("dues-plans", views.DuesPlanViewSet, basename="dues-plan")
 org_router.register("announcements", views.AnnouncementViewSet, basename="announcement")
 org_router.register("gate", views.GateViewSet, basename="gate")
+org_router.register("estate-info", views.EstateInfoViewSet, basename="estate-info")
 
 me_router = SimpleRouter()
 me_router.register("estates", views.MyEstateViewSet, basename="my-estate")

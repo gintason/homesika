@@ -40,7 +40,11 @@ export const keys = {
   passes: ["me", "gate-passes"] as const,
   alerts: ["me", "alerts"] as const,
   referral: ["me", "referral"] as const,
+  estateInfo: (estate: string) => ["me", "estates", "info", estate] as const,
 };
+
+export const useEstateInfo = (estate: string | undefined) =>
+  useQuery({ queryKey: keys.estateInfo(estate ?? ""), queryFn: () => estatesApi.info(estate!), enabled: Boolean(estate) });
 
 export const useReferral = (enabled = true) =>
   useQuery({ queryKey: keys.referral, queryFn: referralApi.mine, enabled });

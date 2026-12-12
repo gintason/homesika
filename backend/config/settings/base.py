@@ -255,6 +255,8 @@ ANTHROPIC_MODEL = env("ANTHROPIC_MODEL", default="claude-opus-5-5")
 ASSISTANT_EFFORT_CHAT = env("ASSISTANT_EFFORT_CHAT", default="medium")
 ASSISTANT_EFFORT_LISTING = env("ASSISTANT_EFFORT_LISTING", default="medium")
 ASSISTANT_MAX_TOKENS = env.int("ASSISTANT_MAX_TOKENS", default=4096)
+# AI features outside the chat (apps/assistant/ai.py). Off = every feature uses its fixed rules/templates.
+AI_FEATURES_ENABLED = env.bool("AI_FEATURES_ENABLED", default=True)
 ASSISTANT_MAX_TOOL_ROUNDS = env.int("ASSISTANT_MAX_TOOL_ROUNDS", default=6)
 # Spending caps in USD (cost is estimated from token usage).
 ASSISTANT_USER_DAILY_CAP_USD = env("ASSISTANT_USER_DAILY_CAP_USD", default="0.50")

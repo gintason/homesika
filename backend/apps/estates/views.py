@@ -13,12 +13,13 @@ from apps.orgs.permissions import OrgScopedMixin
 from apps.properties.models import Unit
 
 from . import services
-from .models import Announcement, DuesPlan, Estate, EstateMember, GatePass
+from .models import Announcement, DuesPlan, Estate, EstateInfo, EstateMember, GatePass
 from .serializers import (
     AnnouncementSerializer,
     ApproveSerializer,
     DuesPlanSerializer,
     EstateCreateSerializer,
+    EstateInfoSerializer,
     EstateSerializer,
     GateCheckSerializer,
     GateEventSerializer,
@@ -263,6 +264,35 @@ class AnnouncementViewSet(
         return Response(self.get_serializer(a).data, status=status.HTTP_201_CREATED)
 
 
+class EstateInfoViewSet(OrgScopedMixin, viewsets.ModelViewSet):
+    """The estate's rules and information. Residents see published ones; the assistant answers from them."""
+
+    queryset = EstateInfo.objects.none()
+    serializer_class = EstateInfoSerializer
+    capability_scope = "estate"
+    pagination_class = None
+
+    def get_queryset(self):
+        return _by_estate(EstateInfo.objects.filter(estate__organization=self.org), self.request)
+
+    @extend_schema(parameters=[ESTATE_FILTER])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    def _check(self, serializer):
+        estate = serializer.validated_data.get("estate")
+        if estate is not None and estate.organization_id != self.org.pk:
+            raise serializers.ValidationError({"estate": ["Choose one of your estates."]})
+
+    def perform_create(self, serializer):
+        self._check(serializer)
+        serializer.save(updated_by=self.request.user)
+
+    def perform_update(self, serializer):
+        self._check(serializer)
+        serializer.save(updated_by=self.request.user)
+
+
 class GateViewSet(OrgScopedMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """The gate: verify a code, check visitors in and out. GET lists today's and recent passes (the log)."""
 
@@ -356,6 +386,19 @@ class MyEstateViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         data = _body(JoinSerializer, request)
         member = services.join(user=request.user, code=data["code"], house=data["house"], request=request)
         return Response(MyEstateSerializer(member).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        parameters=[OpenApiParameter("estate", str, required=True)],
+        responses=EstateInfoSerializer(many=True),
+    )
+    @action(detail=False, methods=["get"])
+    def info(self, request):
+        """The estate's published rules and information."""
+        member = services.member_of(request.user, request.query_params.get("estate"))
+        if member is None:
+            return Response([])
+        qs = EstateInfo.objects.filter(estate=member.estate, is_published=True)
+        return Response(EstateInfoSerializer(qs, many=True).data)
 
     @extend_schema(
         parameters=[OpenApiParameter("estate", str, required=True)],

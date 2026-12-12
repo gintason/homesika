@@ -706,6 +706,13 @@ export type Announcement = {
   created_at: string;
 };
 
+export type EstateInfoEntry = {
+  id: string;
+  category: "rules" | "payments" | "services" | "contacts" | "security" | "other";
+  title: string;
+  body: string;
+};
+
 export type GatePass = {
   id: string;
   estate: string;
@@ -778,6 +785,8 @@ export const estatesApi = {
   mine: () => page<MyEstate>("/api/v1/me/estates/"),
   join: (code: string, house: string) => api<MyEstate>("/api/v1/me/estates/join/", { method: "POST", body: { code, house } }),
   announcements: (estate: string) => api<Announcement[]>(`/api/v1/me/estates/announcements/?estate=${enc(estate)}`),
+  /** The estate's published rules and information (the assistant answers from these). */
+  info: (estate: string) => api<EstateInfoEntry[]>(`/api/v1/me/estates/info/?estate=${enc(estate)}`),
   passes: (status: "active" | "all" = "active") => page<GatePass>(`/api/v1/me/gate-passes/?status=${status}`),
   createPass: (input: GatePassInput, idempotencyKey: string) =>
     api<GatePass>("/api/v1/me/gate-passes/", { method: "POST", body: input, idempotencyKey }),

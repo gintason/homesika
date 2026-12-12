@@ -241,3 +241,32 @@ class GateEvent(TimeStampedModel):
 
     class Meta:
         ordering = ("-created_at",)
+
+
+class EstateInfo(TimeStampedModel):
+    """The estate's own rules and information (bylaws, how to pay dues, refuse days, contacts). Residents
+    read it in the app, and the assistant answers their questions from it."""
+
+    class Category(models.TextChoices):
+        RULES = "rules", _("Rules")
+        PAYMENTS = "payments", _("Payments and dues")
+        SERVICES = "services", _("Services")
+        CONTACTS = "contacts", _("Contacts")
+        SECURITY = "security", _("Security and gate")
+        OTHER = "other", _("Other")
+
+    estate = models.ForeignKey(Estate, on_delete=models.CASCADE, related_name="info")
+    category = models.CharField(max_length=10, choices=Category.choices, default=Category.RULES)
+    title = models.CharField(max_length=120)
+    body = models.TextField(max_length=3000)
+    is_published = models.BooleanField(default=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+
+    class Meta:
+        ordering = ("estate", "category", "sort_order", "title")
+
+    def __str__(self):
+        return f"{self.title} ({self.estate})"
