@@ -19,6 +19,7 @@ from .serializers import (
     AssignSerializer,
     CommentSerializer,
     DeclineSerializer,
+    EstateFaultSerializer,
     EventSerializer,
     NoteSerializer,
     PhotoUploadSerializer,
@@ -29,11 +30,17 @@ from .serializers import (
     StaffCreateSerializer,
     TicketPhotoSerializer,
     TicketSerializer,
+    TriageRequestSerializer,
+    TriageSerializer,
 )
 
 
 class TicketThrottle(UserRateThrottle):
     scope = "tickets"
+
+
+class SuggestThrottle(UserRateThrottle):
+    scope = "ai_suggest"
 
 
 def _ticket_qs(qs):
@@ -107,13 +114,43 @@ class MyTicketViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
     @idempotent
     def create(self, request, *args, **kwargs):
         data = _body(ReportSerializer, request)
+        if not (data.get("category") and data.get("priority") and data.get("title")):
+            # The maintenance assistant fills what the person left out (rules first; AI may refine).
+            from . import triage
+
+            hint = triage.suggest(data["description"])
+            data.setdefault("category", hint["category"])
+            data.setdefault("priority", hint["priority"])
+            data["title"] = data.get("title") or hint["title"]
         ticket = services.report(
             user=request.user, lease_id=data.pop("lease"), channel=Ticket.Channel.APP, request=request, **data
         )
         return self._ok(ticket, status.HTTP_201_CREATED)
 
     def get_throttles(self):
-        return [TicketThrottle()] if self.action == "create" else super().get_throttles()
+        if self.action in ("create", "estate_fault"):
+            return [TicketThrottle()]
+        if self.action == "triage":
+            return [SuggestThrottle()]
+        return super().get_throttles()
+
+    @extend_schema(request=TriageRequestSerializer, responses=TriageSerializer)
+    @action(detail=False, methods=["post"])
+    def triage(self, request, *args, **kwargs):
+        """The maintenance assistant suggests the trade, priority and a title from the person's own words."""
+        from . import triage
+
+        return Response(triage.suggest(_body(TriageRequestSerializer, request)["description"]))
+
+    @extend_schema(request=EstateFaultSerializer, responses={201: TicketSerializer})
+    @action(detail=False, methods=["post"], url_path="estate-fault")
+    def estate_fault(self, request, *args, **kwargs):
+        """A verified estate resident reports a fault to the estate office (trade chosen if left out)."""
+        data = _body(EstateFaultSerializer, request)
+        ticket = services.report_estate_fault(
+            user=request.user, estate_id=data.pop("estate"), request=request, **data
+        )
+        return self._ok(ticket, status.HTTP_201_CREATED)
 
     @extend_schema(
         request={"multipart/form-data": PhotoUploadSerializer}, responses={201: TicketPhotoSerializer}

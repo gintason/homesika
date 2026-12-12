@@ -144,6 +144,17 @@ function Member({ member }: { member: MyEstate }) {
         />
       </Card>
       <Button
+        title={t("estate.fault.button")}
+        variant="secondary"
+        accessibilityHint={t("estate.fault.buttonHint")}
+        onPress={() =>
+          router.push({
+            pathname: "/estate/fault",
+            params: { estate: member.estate_id },
+          })
+        }
+      />
+      <Button
         title={t("estate.report.button")}
         variant="secondary"
         accessibilityHint={t("estate.report.buttonHint")}

@@ -701,6 +701,23 @@ export type ReportInput = {
   access_notes?: string;
 };
 
+/** POST /me/tickets/triage/: the maintenance assistant's suggestion (rules first, AI may refine). */
+export type TriageSuggestion = {
+  category: Trade;
+  priority: TicketPriority;
+  title: string;
+  danger: boolean;
+  /** What to do now to stay safe; empty unless danger. */
+  safety_tip: string;
+  suggested_by: "ai" | "rules";
+};
+
+export type EstateFaultInput = {
+  estate: string;
+  description: string;
+  where: string;
+};
+
 export type CheckStatus =
   | "not_started"
   | "processing"
@@ -842,6 +859,16 @@ export const repairsApi = {
   list: (cursor?: string | null) =>
     page<Ticket>(cursor ?? "/api/v1/me/tickets/?status=all"),
   get: (id: string) => api<Ticket>(`/api/v1/me/tickets/${enc(id)}/`),
+  triage: (description: string) =>
+    api<TriageSuggestion>("/api/v1/me/tickets/triage/", {
+      method: "POST",
+      body: { description },
+    }),
+  estateFault: (input: EstateFaultInput) =>
+    api<Ticket>("/api/v1/me/tickets/estate-fault/", {
+      method: "POST",
+      body: input,
+    }),
   report: (input: ReportInput, idempotencyKey: string) =>
     api<Ticket>("/api/v1/me/tickets/", {
       method: "POST",

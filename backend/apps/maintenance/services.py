@@ -70,7 +70,10 @@ def _staff_phones(org) -> list[str]:
 
     phones = set(
         Membership.objects.filter(
-            organization=org, status="active", role__in=["owner", "manager"], user__isnull=False
+            organization=org,
+            status="active",
+            role__in=["owner", "manager", "estate_admin"],  # estate_admin exists only in estate orgs
+            user__isnull=False,
         ).values_list("user__phone_number", flat=True)
     )
     if org.phone_number:
@@ -241,6 +244,86 @@ def report_for_lease(
             "ref": ticket.reference,
             "who": lease.tenant.full_name,
             "unit": str(lease.unit),
+            "title": ticket.title[:60],
+            "url": _link(f"/repairs/{ticket.pk}"),
+        },
+        kind="ticket_new",
+    )
+    return ticket
+
+
+@transaction.atomic
+def report_estate_fault(
+    *,
+    user,
+    estate_id,
+    description,
+    title="",
+    category="",
+    priority="",
+    where="",
+    channel=Ticket.Channel.APP,
+    request=None,
+) -> Ticket:
+    """A verified estate resident reports a fault (in their house or a common area). It goes to the estate
+    office like any repair request. Category, priority and title come from the AI maintenance assistant
+    when the resident doesn't choose them (apps/maintenance/triage.py)."""
+    from apps.estates.models import EstateMember
+
+    from . import triage
+
+    member = (
+        EstateMember.objects.select_related("estate__organization", "unit__property")
+        .filter(estate_id=estate_id, user=user, status=EstateMember.Status.APPROVED)
+        .first()
+    )
+    if member is None:
+        raise serializers.ValidationError({"estate": [_("Only verified residents can report faults here.")]})
+    if member.unit is None:
+        raise serializers.ValidationError({"estate": [_("Ask the estate office to link your house first.")]})
+    text = " ".join((description or "").split())
+    if len(text) < 10:
+        raise serializers.ValidationError(
+            {"description": [_("Tell us a bit more so the artisan comes prepared.")]}
+        )
+    hint = (
+        triage.suggest(text, organization=member.estate.organization)
+        if not (category and priority and title)
+        else {}
+    )
+    category = category or hint["category"]
+    priority = priority or hint["priority"]
+    title = (title or hint["title"]).strip()
+    if where.strip():
+        text = f"{text}\n\n" + _t("Where: %(where)s") % {"where": where.strip()[:200]}
+    _check_text(title, text)
+    open_same = Ticket.objects.filter(
+        unit=member.unit, category=category, status__in=Ticket.OPEN, title__iexact=title
+    ).first()
+    if open_same:
+        return open_same
+    ticket = Ticket.objects.create(
+        organization=member.estate.organization,
+        unit=member.unit,
+        raised_by=user,
+        category=category,
+        priority=priority,
+        title=title[:120],
+        description=text[:2000],
+        access_notes=where.strip()[:200],
+        channel=channel,
+    )
+    _event(ticket, E.CREATED, actor=user, role="tenant")
+    audit.record("ticket.created", actor=user, organization=ticket.organization, obj=ticket, request=request)
+    urgent = priority in (Ticket.Priority.URGENT, Ticket.Priority.EMERGENCY)
+    _tell_staff(
+        ticket,
+        _t("Homesika: %(urgent)sfault reported %(ref)s by %(who)s, %(unit)s: %(title)s. See it: %(url)s")
+        % {
+            "urgent": _t("URGENT ") if urgent else "",
+            "ref": ticket.reference,
+            "who": member.full_name,
+            "unit": str(member.unit),
             "title": ticket.title[:60],
             "url": _link(f"/repairs/{ticket.pk}"),
         },

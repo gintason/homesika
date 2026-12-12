@@ -14,7 +14,13 @@ import People from "@/app/(app)/work/people";
 import AddressCheck from "@/app/(app)/work/address";
 import { parseDob, visitChoices } from "@/lib/repairs";
 import { tokens } from "@/lib/secure";
-import { json, lease, mockFetch, renderWithClient, type Call } from "@/testing/utils";
+import {
+  json,
+  lease,
+  mockFetch,
+  renderWithClient,
+  type Call,
+} from "@/testing/utils";
 
 const page = (results: unknown[]) => ({ next: null, previous: null, results });
 
@@ -29,7 +35,14 @@ function ticket(o: Record<string, unknown> = {}) {
     description: "Drips all night long.",
     access_notes: "After 4pm",
     channel: "app",
-    unit: { id: "u1", label: "Flat 2", property: "Palm Court", address: "12 Allen Avenue", city: "Ikeja", organization: "Bello Properties" },
+    unit: {
+      id: "u1",
+      label: "Flat 2",
+      property: "Palm Court",
+      address: "12 Allen Avenue",
+      city: "Ikeja",
+      organization: "Bello Properties",
+    },
     closed_reason: "",
     done_at: null,
     confirmed_at: null,
@@ -38,7 +51,17 @@ function ticket(o: Record<string, unknown> = {}) {
     photos: [],
     job: null,
     rating: null,
-    events: [{ id: "e1", kind: "created", actor_role: "tenant", actor_name: "Ada", note: "", internal: false, created_at: "2026-10-14T09:00:00Z" }],
+    events: [
+      {
+        id: "e1",
+        kind: "created",
+        actor_role: "tenant",
+        actor_name: "Ada",
+        note: "",
+        internal: false,
+        created_at: "2026-10-14T09:00:00Z",
+      },
+    ],
     can: ["cancel", "comment", "photo"],
     ...o,
   };
@@ -47,7 +70,15 @@ function ticket(o: Record<string, unknown> = {}) {
 const kunleJob = (o: Record<string, unknown> = {}) => ({
   id: "j1",
   status: "accepted",
-  artisan: { id: "a1", display_name: "Kunle Plumbing Works", is_verified: true, rating_avg: 4.8, rating_count: 5, jobs_completed: 12, phone_number: "+2348031110030" },
+  artisan: {
+    id: "a1",
+    display_name: "Kunle Plumbing Works",
+    is_verified: true,
+    rating_avg: 4.8,
+    rating_count: 5,
+    jobs_completed: 12,
+    phone_number: "+2348031110030",
+  },
   offer_expires_at: "2026-10-15T09:00:00Z",
   scheduled_for: "2026-10-16T13:00:00Z",
   started_at: null,
@@ -64,39 +95,71 @@ beforeEach(async () => {
 describe("repairs: tenant", () => {
   it("lists my requests and offers Report a problem when I have a home", async () => {
     mockFetch((c) =>
-      c.url.includes("/me/tickets/") ? json(200, page([ticket()])) : c.url.includes("/me/leases/") ? json(200, [lease]) : undefined,
+      c.url.includes("/me/tickets/")
+        ? json(200, page([ticket()]))
+        : c.url.includes("/me/leases/")
+          ? json(200, [lease])
+          : undefined,
     );
     renderWithClient(<RepairsHome />);
     expect(await screen.findByText("Kitchen tap leaking")).toBeTruthy();
     expect(screen.getByText("Waiting for landlord")).toBeTruthy();
     expect(screen.getByText("Urgent")).toBeTruthy();
-    fireEvent.press(await screen.findByRole("button", { name: "Report a problem" }));
+    fireEvent.press(
+      await screen.findByRole("button", { name: "Report a problem" }),
+    );
     expect(router.push).toHaveBeenCalledWith("/repairs/new");
   });
 
   it("reports a problem with a shrunk photo, sending an Idempotency-Key, then opens it", async () => {
     const calls = mockFetch((c) => {
       if (c.url.includes("/me/leases/")) return json(200, [lease]);
-      if (c.url.endsWith("/api/v1/me/tickets/") && c.method === "POST") return json(201, ticket());
-      if (c.url.endsWith("/me/tickets/t1/photos/")) return json(201, { id: "p1", stage: "report", url: "https://x/f/1/", created_at: "" });
+      if (c.url.endsWith("/api/v1/me/tickets/") && c.method === "POST")
+        return json(201, ticket());
+      if (c.url.endsWith("/me/tickets/t1/photos/"))
+        return json(201, {
+          id: "p1",
+          stage: "report",
+          url: "https://x/f/1/",
+          created_at: "",
+        });
       return undefined;
     });
     renderWithClient(<ReportRepair />);
-    fireEvent.press(await screen.findByRole("button", { name: "Send to my landlord" }));
+    fireEvent.press(
+      await screen.findByRole("button", { name: "Send to my landlord" }),
+    );
     expect(await screen.findByText("Choose what needs fixing.")).toBeTruthy();
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
 
     fireEvent.press(screen.getByRole("radio", { name: "Plumbing" }));
     fireEvent.press(screen.getByRole("radio", { name: "Urgent" }));
-    fireEvent.changeText(screen.getByLabelText("In a few words"), "Kitchen tap leaking");
-    fireEvent.changeText(screen.getByLabelText("What's wrong?"), "Drips all night long.");
+    fireEvent.changeText(
+      screen.getByLabelText("In a few words"),
+      "Kitchen tap leaking",
+    );
+    fireEvent.changeText(
+      screen.getByLabelText("What's wrong?"),
+      "Drips all night long.",
+    );
     fireEvent.press(screen.getByRole("button", { name: "Take a photo" }));
-    expect(await screen.findByRole("button", { name: "Remove photo 1" })).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: "Remove photo 1" }),
+    ).toBeTruthy();
     const append = jest.spyOn(FormData.prototype, "append");
-    fireEvent.press(screen.getByRole("button", { name: "Send to my landlord" }));
+    fireEvent.press(
+      screen.getByRole("button", { name: "Send to my landlord" }),
+    );
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith({ pathname: "/repairs/[id]", params: { id: "t1" } }));
-    const post = calls.find((c) => c.method === "POST" && c.url.endsWith("/me/tickets/"))!;
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: "/repairs/[id]",
+        params: { id: "t1" },
+      }),
+    );
+    const post = calls.find(
+      (c) => c.method === "POST" && c.url.endsWith("/me/tickets/"),
+    )!;
     expect(post.body).toEqual({
       lease: "lease-1",
       category: "plumbing",
@@ -110,30 +173,52 @@ describe("repairs: tenant", () => {
     expect(upload.raw).toBeInstanceOf(FormData);
     expect(upload.headers["Content-Type"]).toBeUndefined(); // multipart boundary set by fetch
     // React Native's FormData takes {uri, name, type}; Jest's Node FormData would stringify it, so check the call.
-    expect(append).toHaveBeenCalledWith("image", { uri: "file:///small.jpg", name: "photo.jpg", type: "image/jpeg" });
+    expect(append).toHaveBeenCalledWith("image", {
+      uri: "file:///small.jpg",
+      name: "photo.jpg",
+      type: "image/jpeg",
+    });
   });
 
   it("keeps the request when a photo fails, and says so", async () => {
     mockFetch((c) => {
       if (c.url.includes("/me/leases/")) return json(200, [lease]);
       if (c.url.endsWith("/api/v1/me/tickets/")) return json(201, ticket());
-      if (c.url.endsWith("/photos/")) return json(400, { error: { code: "validation_error", message: "bad", details: {} } });
+      if (c.url.endsWith("/photos/"))
+        return json(400, {
+          error: { code: "validation_error", message: "bad", details: {} },
+        });
       return undefined;
     });
     renderWithClient(<ReportRepair />);
     fireEvent.press(await screen.findByRole("radio", { name: "Plumbing" }));
-    fireEvent.changeText(screen.getByLabelText("In a few words"), "Kitchen tap leaking");
-    fireEvent.changeText(screen.getByLabelText("What's wrong?"), "Drips all night long.");
-    fireEvent.press(screen.getByRole("button", { name: "Choose from gallery" }));
+    fireEvent.changeText(
+      screen.getByLabelText("In a few words"),
+      "Kitchen tap leaking",
+    );
+    fireEvent.changeText(
+      screen.getByLabelText("What's wrong?"),
+      "Drips all night long.",
+    );
+    fireEvent.press(
+      screen.getByRole("button", { name: "Choose from gallery" }),
+    );
     await screen.findByRole("button", { name: "Remove photo 1" });
-    fireEvent.press(screen.getByRole("button", { name: "Send to my landlord" }));
+    fireEvent.press(
+      screen.getByRole("button", { name: "Send to my landlord" }),
+    );
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith({ pathname: "/repairs/[id]", params: { id: "t1", photosFailed: "1" } }),
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: "/repairs/[id]",
+        params: { id: "t1", photosFailed: "1" },
+      }),
     );
   });
 
   it("emergency: tells me to call 112 first", async () => {
-    mockFetch((c) => (c.url.includes("/me/leases/") ? json(200, [lease]) : undefined));
+    mockFetch((c) =>
+      c.url.includes("/me/leases/") ? json(200, [lease]) : undefined,
+    );
     const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
     renderWithClient(<ReportRepair />);
     fireEvent.press(await screen.findByRole("radio", { name: "Emergency" }));
@@ -142,19 +227,83 @@ describe("repairs: tenant", () => {
     expect(open).toHaveBeenCalledWith("tel:112");
   });
 
-  it("explains a denied camera permission", async () => {
-    mockFetch((c) => (c.url.includes("/me/leases/") ? json(200, [lease]) : undefined));
-    jest.mocked(ImagePicker.requestCameraPermissionsAsync).mockResolvedValueOnce({ granted: false } as never);
+  it("the maintenance assistant fills type, urgency and title from the description, with a safety tip", async () => {
+    const calls = mockFetch((c) => {
+      if (c.url.includes("/me/leases/")) return json(200, [lease]);
+      if (c.url.endsWith("/me/tickets/triage/"))
+        return json(200, {
+          category: "electrical",
+          priority: "emergency",
+          title: "Socket sparking in bedroom",
+          danger: true,
+          safety_tip:
+            "Don't touch it. Switch off the power at the main switch.",
+          suggested_by: "ai",
+        });
+      return undefined;
+    });
     renderWithClient(<ReportRepair />);
-    fireEvent.press(await screen.findByRole("button", { name: "Take a photo" }));
-    expect(await screen.findByText(/needs permission to use your camera/)).toBeTruthy();
+    fireEvent.press(
+      await screen.findByRole("button", { name: "Suggest for me" }),
+    );
+    expect(
+      await screen.findByText(
+        "Describe the problem first (at least a few words).",
+      ),
+    ).toBeTruthy();
+    fireEvent.changeText(
+      screen.getByLabelText("What's wrong?"),
+      "Sparks dey commot from the socket for my room",
+    );
+    fireEvent.press(screen.getByRole("button", { name: "Suggest for me" }));
+    expect(
+      await screen.findByText(
+        "Don't touch it. Switch off the power at the main switch.",
+      ),
+    ).toBeTruthy();
+    expect(calls.find((c) => c.url.endsWith("/triage/"))!.body).toEqual({
+      description: "Sparks dey commot from the socket for my room",
+    });
+    expect(
+      screen.getByRole("radio", { name: "Electrical" }).props
+        .accessibilityState,
+    ).toMatchObject({ checked: true });
+    expect(screen.getByLabelText("In a few words").props.value).toBe(
+      "Socket sparking in bedroom",
+    );
+    expect(screen.getByText(/Filled in by Homesika/)).toBeTruthy();
+    expect(screen.getByText(/get safe and call 112 now/)).toBeTruthy();
+  });
+
+  it("explains a denied camera permission", async () => {
+    mockFetch((c) =>
+      c.url.includes("/me/leases/") ? json(200, [lease]) : undefined,
+    );
+    jest
+      .mocked(ImagePicker.requestCameraPermissionsAsync)
+      .mockResolvedValueOnce({ granted: false } as never);
+    renderWithClient(<ReportRepair />);
+    fireEvent.press(
+      await screen.findByRole("button", { name: "Take a photo" }),
+    );
+    expect(
+      await screen.findByText(/needs permission to use your camera/),
+    ).toBeTruthy();
   });
 
   it("detail: shows my Verified artisan, then I confirm and rate", async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: "t1" });
-    let state: Record<string, unknown> = ticket({ status: "done", job: kunleJob({ status: "completed", completion_note: "Replaced washer" }), can: ["confirm", "reopen", "comment", "photo"] });
+    let state: Record<string, unknown> = ticket({
+      status: "done",
+      job: kunleJob({
+        status: "completed",
+        completion_note: "Replaced washer",
+      }),
+      can: ["confirm", "reopen", "comment", "photo"],
+    });
     const calls = mockFetch((c) => {
-      if (c.url.endsWith("/me/tickets/t1/") && c.method === "GET") return json(200, state);
+      if (c.url.endsWith("/me/tickets/t1/") && c.method === "GET")
+        return json(200, state);
       if (c.url.endsWith("/confirm/")) {
         state = { ...state, status: "confirmed", can: ["rate"] };
         return json(200, state);
@@ -180,32 +329,69 @@ describe("repairs: tenant", () => {
     fireEvent.press(screen.getByRole("radio", { name: "4 stars" }));
     fireEvent.press(send);
     expect(await screen.findByText("Your rating: 4 out of 5")).toBeTruthy();
-    expect(calls.find((c) => c.url.endsWith("/rate/"))!.body).toEqual({ score: 4, comment: "" });
+    expect(calls.find((c) => c.url.endsWith("/rate/"))!.body).toEqual({
+      score: 4,
+      comment: "",
+    });
   });
 
   it("detail: 'not fixed' needs a note and goes back to the artisan", async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: "t1" });
     const calls = mockFetch((c) => {
-      if (c.url.endsWith("/reopen/")) return json(200, ticket({ status: "assigned", job: kunleJob(), can: ["comment", "photo"] }));
-      if (c.url.endsWith("/me/tickets/t1/")) return json(200, ticket({ status: "done", job: kunleJob({ status: "completed" }), can: ["confirm", "reopen"] }));
+      if (c.url.endsWith("/reopen/"))
+        return json(
+          200,
+          ticket({
+            status: "assigned",
+            job: kunleJob(),
+            can: ["comment", "photo"],
+          }),
+        );
+      if (c.url.endsWith("/me/tickets/t1/"))
+        return json(
+          200,
+          ticket({
+            status: "done",
+            job: kunleJob({ status: "completed" }),
+            can: ["confirm", "reopen"],
+          }),
+        );
       if (c.url.includes("/me/tickets/")) return json(200, page([]));
       return undefined;
     });
     renderWithClient(<RepairDetail />);
-    fireEvent.press(await screen.findByRole("button", { name: "No, it's not fixed" }));
+    fireEvent.press(
+      await screen.findByRole("button", { name: "No, it's not fixed" }),
+    );
     const send = screen.getByRole("button", { name: "Send to the artisan" });
     expect(send.props.accessibilityState.disabled).toBe(true);
-    fireEvent.changeText(screen.getByLabelText("What's still wrong?"), "Still dripping");
+    fireEvent.changeText(
+      screen.getByLabelText("What's still wrong?"),
+      "Still dripping",
+    );
     fireEvent.press(send);
-    await waitFor(() => expect(calls.find((c) => c.url.endsWith("/reopen/"))!.body).toEqual({ note: "Still dripping" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.url.endsWith("/reopen/"))!.body).toEqual({
+        note: "Still dripping",
+      }),
+    );
   });
 
   it("detail: calls the artisan only once they've accepted (phone shown)", async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: "t1" });
     const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
-    mockFetch((c) => (c.url.endsWith("/me/tickets/t1/") ? json(200, ticket({ status: "assigned", job: kunleJob(), can: ["comment"] })) : undefined));
+    mockFetch((c) =>
+      c.url.endsWith("/me/tickets/t1/")
+        ? json(
+            200,
+            ticket({ status: "assigned", job: kunleJob(), can: ["comment"] }),
+          )
+        : undefined,
+    );
     renderWithClient(<RepairDetail />);
-    fireEvent.press(await screen.findByRole("button", { name: "Call Kunle Plumbing Works" }));
+    fireEvent.press(
+      await screen.findByRole("button", { name: "Call Kunle Plumbing Works" }),
+    );
     expect(open).toHaveBeenCalledWith("tel:+2348031110030");
   });
 });
@@ -229,36 +415,93 @@ const artisan = (o: Record<string, unknown> = {}) => ({
   rating_count: 0,
   jobs_completed: 0,
   checks: [
-    { kind: "address", status: "pending", note: "", id_type: "", id_number_last4: "", attempts: 0 },
-    { kind: "id", status: "not_started", note: "", id_type: "", id_number_last4: "", attempts: 0 },
-    { kind: "phone", status: "passed", note: "", id_type: "", id_number_last4: "", attempts: 0 },
+    {
+      kind: "address",
+      status: "pending",
+      note: "",
+      id_type: "",
+      id_number_last4: "",
+      attempts: 0,
+    },
+    {
+      kind: "id",
+      status: "not_started",
+      note: "",
+      id_type: "",
+      id_number_last4: "",
+      attempts: 0,
+    },
+    {
+      kind: "phone",
+      status: "passed",
+      note: "",
+      id_type: "",
+      id_number_last4: "",
+      attempts: 0,
+    },
   ],
   vouchers: [],
-  requirements: { id: false, phone: true, address: false, guarantors: 0, guarantors_needed: 2, references: 0, references_needed: 1, complete: false },
+  requirements: {
+    id: false,
+    phone: true,
+    address: false,
+    guarantors: 0,
+    guarantors_needed: 2,
+    references: 0,
+    references_needed: 1,
+    complete: false,
+  },
   ...o,
 });
 
 describe("work: artisans", () => {
   it("not signed up yet: explains and offers Sign up", async () => {
-    mockFetch((c) => (c.url.endsWith("/artisans/me/") ? json(404, { error: { code: "not_artisan", message: "x", details: {} } }) : undefined));
+    mockFetch((c) =>
+      c.url.endsWith("/artisans/me/")
+        ? json(404, {
+            error: { code: "not_artisan", message: "x", details: {} },
+          })
+        : undefined,
+    );
     renderWithClient(<WorkHome />);
-    expect(await screen.findByText("Get repair jobs from landlords")).toBeTruthy();
+    expect(
+      await screen.findByText("Get repair jobs from landlords"),
+    ).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Sign up" }));
     expect(router.push).toHaveBeenCalledWith("/work/apply");
   });
 
   it("signs up with several trades and consent", async () => {
-    const calls = mockFetch((c) => (c.url.endsWith("/artisans/apply/") ? json(201, artisan()) : undefined));
+    const calls = mockFetch((c) =>
+      c.url.endsWith("/artisans/apply/") ? json(201, artisan()) : undefined,
+    );
     renderWithClient(<ApplyAsArtisan />);
-    fireEvent.changeText(screen.getByLabelText("Your name or business name"), "Musa Plumbing Works");
+    fireEvent.changeText(
+      screen.getByLabelText("Your name or business name"),
+      "Musa Plumbing Works",
+    );
     fireEvent.press(screen.getByRole("checkbox", { name: "Plumbing" }));
-    fireEvent.press(screen.getByRole("checkbox", { name: "Tiling and masonry" }));
-    fireEvent.changeText(screen.getByLabelText("Areas you work in"), "Lekki, Ajah ,");
-    fireEvent.changeText(screen.getByLabelText("Your home or workshop address"), "4 Ado Road");
+    fireEvent.press(
+      screen.getByRole("checkbox", { name: "Tiling and masonry" }),
+    );
+    fireEvent.changeText(
+      screen.getByLabelText("Areas you work in"),
+      "Lekki, Ajah ,",
+    );
+    fireEvent.changeText(
+      screen.getByLabelText("Your home or workshop address"),
+      "4 Ado Road",
+    );
     fireEvent.press(screen.getByRole("button", { name: "Sign up" }));
-    expect(await screen.findByText("Please agree to the checks to continue.")).toBeTruthy();
+    expect(
+      await screen.findByText("Please agree to the checks to continue."),
+    ).toBeTruthy();
     expect(calls).toHaveLength(0);
-    fireEvent.press(screen.getByRole("checkbox", { name: /I agree that Homesika may check my NIN/ }));
+    fireEvent.press(
+      screen.getByRole("checkbox", {
+        name: /I agree that Homesika may check my NIN/,
+      }),
+    );
     fireEvent.press(screen.getByRole("button", { name: "Sign up" }));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/work"));
     expect(calls[0]!.body).toMatchObject({
@@ -272,10 +515,23 @@ describe("work: artisans", () => {
 
   it("hub: shows the checklist, toggles availability and lists a new job", async () => {
     const calls = mockFetch((c) => {
-      if (c.url.endsWith("/artisans/me/") && c.method === "PATCH") return json(200, artisan({ is_available: false }));
+      if (c.url.endsWith("/artisans/me/") && c.method === "PATCH")
+        return json(200, artisan({ is_available: false }));
       if (c.url.endsWith("/artisans/me/")) return json(200, artisan());
       if (c.url.includes("/artisans/me/jobs/?status=active"))
-        return json(200, page([{ id: "j1", status: "offered", organization: "Obi Properties", scheduled_for: null, location: { area: "Lekki", state: "Lagos" }, ticket: { title: "Kitchen tap leaking", priority: "urgent" } }]));
+        return json(
+          200,
+          page([
+            {
+              id: "j1",
+              status: "offered",
+              organization: "Obi Properties",
+              scheduled_for: null,
+              location: { area: "Lekki", state: "Lagos" },
+              ticket: { title: "Kitchen tap leaking", priority: "urgent" },
+            },
+          ]),
+        );
       return undefined;
     });
     renderWithClient(<WorkHome />);
@@ -285,47 +541,110 @@ describe("work: artisans", () => {
     expect(screen.getByLabelText("Guarantors (0 of 2), To do")).toBeTruthy();
     expect(await screen.findByText("Kitchen tap leaking")).toBeTruthy();
     fireEvent.press(screen.getByRole("checkbox", { name: "Taking new jobs" }));
-    await waitFor(() => expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ is_available: false }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({
+        is_available: false,
+      }),
+    );
   });
 
   it("adds a guarantor with a normalised phone number", async () => {
     let profile = artisan();
     const calls = mockFetch((c) => {
       if (c.url.endsWith("/vouchers/") && c.method === "POST") {
-        profile = artisan({ vouchers: [{ id: "v1", kind: "guarantor", full_name: "Uncle Sule", phone_number: "+2348061112222", relationship: "uncle", occupation: "", status: "pending", link_sent_at: "", sends: 1, responded_at: null }] });
+        profile = artisan({
+          vouchers: [
+            {
+              id: "v1",
+              kind: "guarantor",
+              full_name: "Uncle Sule",
+              phone_number: "+2348061112222",
+              relationship: "uncle",
+              occupation: "",
+              status: "pending",
+              link_sent_at: "",
+              sends: 1,
+              responded_at: null,
+            },
+          ],
+        });
         return json(201, profile.vouchers[0]);
       }
       if (c.url.endsWith("/artisans/me/")) return json(200, profile);
       return undefined;
     });
     renderWithClient(<People />);
-    fireEvent.press(await screen.findByRole("button", { name: "Add a guarantor" }));
+    fireEvent.press(
+      await screen.findByRole("button", { name: "Add a guarantor" }),
+    );
     fireEvent.changeText(screen.getByLabelText("Full name"), "Uncle Sule");
-    fireEvent.changeText(screen.getByLabelText("Phone number"), "0806 111 2222");
-    fireEvent.changeText(screen.getByLabelText("How do they know you?"), "uncle");
+    fireEvent.changeText(
+      screen.getByLabelText("Phone number"),
+      "0806 111 2222",
+    );
+    fireEvent.changeText(
+      screen.getByLabelText("How do they know you?"),
+      "uncle",
+    );
     fireEvent.changeText(screen.getByLabelText("Their address"), "2 Market Rd");
     fireEvent.press(screen.getByRole("button", { name: "Send them the link" }));
-    expect(await screen.findByText("We've sent Uncle Sule an SMS")).toBeTruthy();
-    expect(calls.find((c) => c.method === "POST")!.body).toMatchObject({ kind: "guarantor", phone_number: "+2348061112222", address: "2 Market Rd" });
+    expect(
+      await screen.findByText("We've sent Uncle Sule an SMS"),
+    ).toBeTruthy();
+    expect(calls.find((c) => c.method === "POST")!.body).toMatchObject({
+      kind: "guarantor",
+      phone_number: "+2348061112222",
+      address: "2 Market Rd",
+    });
     expect(await screen.findByText("Waiting for them")).toBeTruthy();
   });
 
   it("ID check: sends type, number and the photo as multipart", async () => {
     const calls = mockFetch((c) => {
-      if (c.url.endsWith("/verification/id/")) return json(200, artisan({ checks: [{ kind: "id", status: "pending", note: "", id_type: "nin", id_number_last4: "8901", attempts: 1 }] }));
+      if (c.url.endsWith("/verification/id/"))
+        return json(
+          200,
+          artisan({
+            checks: [
+              {
+                kind: "id",
+                status: "pending",
+                note: "",
+                id_type: "nin",
+                id_number_last4: "8901",
+                attempts: 1,
+              },
+            ],
+          }),
+        );
       if (c.url.endsWith("/artisans/me/")) return json(200, artisan());
       return undefined;
     });
     renderWithClient(<IdCheck />);
-    fireEvent.changeText(await screen.findByLabelText("ID number"), "12345678901");
-    fireEvent.press(screen.getByRole("button", { name: "Take a photo of the ID" }));
+    fireEvent.changeText(
+      await screen.findByLabelText("ID number"),
+      "12345678901",
+    );
+    fireEvent.press(
+      screen.getByRole("button", { name: "Take a photo of the ID" }),
+    );
     await screen.findByRole("button", { name: "Take it again" });
     const append = jest.spyOn(FormData.prototype, "append");
     fireEvent.press(screen.getByRole("button", { name: "Send for checking" }));
-    expect(await screen.findByText("Your ID is waiting to be checked.")).toBeTruthy(); // manual mode: staff
-    const form = calls.find((c) => c.url.endsWith("/verification/id/"))!.raw as FormData;
-    expect([form.get("id_type"), form.get("id_number")]).toEqual(["nin", "12345678901"]);
-    expect(append).toHaveBeenCalledWith("document", { uri: "file:///small.jpg", name: "photo.jpg", type: "image/jpeg" });
+    expect(
+      await screen.findByText("Your ID is waiting to be checked."),
+    ).toBeTruthy(); // manual mode: staff
+    const form = calls.find((c) => c.url.endsWith("/verification/id/"))!
+      .raw as FormData;
+    expect([form.get("id_type"), form.get("id_number")]).toEqual([
+      "nin",
+      "12345678901",
+    ]);
+    expect(append).toHaveBeenCalledWith("document", {
+      uri: "file:///small.jpg",
+      name: "photo.jpg",
+      type: "image/jpeg",
+    });
   });
 
   it("job: no address before accepting; accept to agree a time by phone, then finish with a note", async () => {
@@ -341,13 +660,42 @@ describe("work: artisans", () => {
       completion_note: "",
       confirmed_at: null,
       created_at: "2026-10-14T09:00:00Z",
-      ticket: { id: "t1", reference: "R0000A01", status: "assigned", category: "plumbing", priority: "urgent", title: "Kitchen tap leaking", description: "Drips", access_notes: "", photos: [], events: [] },
+      ticket: {
+        id: "t1",
+        reference: "R0000A01",
+        status: "assigned",
+        category: "plumbing",
+        priority: "urgent",
+        title: "Kitchen tap leaking",
+        description: "Drips",
+        access_notes: "",
+        photos: [],
+        events: [],
+      },
       rating: null,
     };
-    let job: Record<string, unknown> = { ...base, status: "offered", location: { area: "Lekki", state: "Lagos" }, contact: null, can: ["accept", "decline"] };
+    let job: Record<string, unknown> = {
+      ...base,
+      status: "offered",
+      location: { area: "Lekki", state: "Lagos" },
+      contact: null,
+      can: ["accept", "decline"],
+    };
     const calls = mockFetch((c: Call) => {
       if (c.url.endsWith("/accept/")) {
-        job = { ...base, status: "accepted", location: { area: "Lekki", state: "Lagos", address: "12 Allen Avenue", property: "Palm Court", unit: "Flat 2" }, contact: { name: "Ada", phone_number: "+2348012345678" }, can: ["schedule", "start", "complete", "comment", "photo"] };
+        job = {
+          ...base,
+          status: "accepted",
+          location: {
+            area: "Lekki",
+            state: "Lagos",
+            address: "12 Allen Avenue",
+            property: "Palm Court",
+            unit: "Flat 2",
+          },
+          contact: { name: "Ada", phone_number: "+2348012345678" },
+          can: ["schedule", "start", "complete", "comment", "photo"],
+        };
         return json(200, job);
       }
       if (c.url.endsWith("/complete/")) {
@@ -359,91 +707,187 @@ describe("work: artisans", () => {
       return undefined;
     });
     renderWithClient(<JobDetail />);
-    expect(await screen.findByText(/You'll see the address and the tenant's phone number after you accept/)).toBeTruthy();
+    expect(
+      await screen.findByText(
+        /You'll see the address and the tenant's phone number after you accept/,
+      ),
+    ).toBeTruthy();
     expect(screen.getByText("Note from the landlord: Bring tape")).toBeTruthy();
-    fireEvent.press(screen.getByRole("radio", { name: "I'll call to agree a time" }));
+    fireEvent.press(
+      screen.getByRole("radio", { name: "I'll call to agree a time" }),
+    );
     fireEvent.press(screen.getByRole("button", { name: "Accept the job" }));
-    expect(await screen.findByText("12 Allen Avenue", { exact: false })).toBeTruthy();
-    expect(calls.find((c) => c.url.endsWith("/accept/"))!.body).toEqual({ scheduled_for: null });
+    expect(
+      await screen.findByText("12 Allen Avenue", { exact: false }),
+    ).toBeTruthy();
+    expect(calls.find((c) => c.url.endsWith("/accept/"))!.body).toEqual({
+      scheduled_for: null,
+    });
     expect(screen.getByRole("button", { name: "Call Ada" })).toBeTruthy();
 
     fireEvent.press(screen.getByRole("button", { name: "I've finished" }));
-    fireEvent.changeText(screen.getByLabelText("What did you do?"), "Replaced the washer");
+    fireEvent.changeText(
+      screen.getByLabelText("What did you do?"),
+      "Replaced the washer",
+    );
     await act(async () => {
       fireEvent.press(screen.getByRole("button", { name: "Mark as done" }));
     });
-    expect(await screen.findByText("Done. The tenant will confirm.")).toBeTruthy();
-    expect(calls.find((c) => c.url.endsWith("/complete/"))!.body).toEqual({ note: "Replaced the washer" });
+    expect(
+      await screen.findByText("Done. The tenant will confirm."),
+    ).toBeTruthy();
+    expect(calls.find((c) => c.url.endsWith("/complete/"))!.body).toEqual({
+      note: "Replaced the washer",
+    });
   });
 
   it("NIN check: sends NIN, date of birth (as YYYY-MM-DD) and the photo; shows the result as it comes", async () => {
     let profile = artisan({ verification_mode: "nin" });
     const calls = mockFetch((c) => {
       if (c.url.endsWith("/verification/id/")) {
-        profile = artisan({ verification_mode: "nin", checks: [{ kind: "id", status: "processing", note: "", id_type: "nin", id_number_last4: "8901", attempts: 1 }] });
+        profile = artisan({
+          verification_mode: "nin",
+          checks: [
+            {
+              kind: "id",
+              status: "processing",
+              note: "",
+              id_type: "nin",
+              id_number_last4: "8901",
+              attempts: 1,
+            },
+          ],
+        });
         return json(200, profile);
       }
       if (c.url.endsWith("/artisans/me/")) return json(200, profile);
       return undefined;
     });
     renderWithClient(<IdCheck />);
-    expect(await screen.findByText(/licensed verification service/)).toBeTruthy();
-    expect(screen.queryByRole("radio", { name: "Driver's licence" })).toBeNull(); // NIN only
-    fireEvent.changeText(screen.getByLabelText("NIN (11 digits)"), "12345678901");
+    expect(
+      await screen.findByText(/licensed verification service/),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("radio", { name: "Driver's licence" }),
+    ).toBeNull(); // NIN only
+    fireEvent.changeText(
+      screen.getByLabelText("NIN (11 digits)"),
+      "12345678901",
+    );
     fireEvent.changeText(screen.getByLabelText("Date of birth"), "31/02/1990");
-    fireEvent.press(screen.getByRole("button", { name: "Take a photo of the ID" }));
+    fireEvent.press(
+      screen.getByRole("button", { name: "Take a photo of the ID" }),
+    );
     await screen.findByRole("button", { name: "Take it again" });
     fireEvent.press(screen.getByRole("button", { name: "Send for checking" }));
-    expect(await screen.findByText("Enter your date of birth as DD/MM/YYYY.")).toBeTruthy();
+    expect(
+      await screen.findByText("Enter your date of birth as DD/MM/YYYY."),
+    ).toBeTruthy();
     fireEvent.changeText(screen.getByLabelText("Date of birth"), "01/05/1990");
     const append = jest.spyOn(FormData.prototype, "append");
     fireEvent.press(screen.getByRole("button", { name: "Send for checking" }));
     expect(await screen.findByText(/Checking your NIN/)).toBeTruthy();
     expect(append).toHaveBeenCalledWith("date_of_birth", "1990-05-01");
     expect(append).toHaveBeenCalledWith("id_type", "nin");
-    expect(calls.filter((c) => c.url.endsWith("/verification/id/"))).toHaveLength(1);
+    expect(
+      calls.filter((c) => c.url.endsWith("/verification/id/")),
+    ).toHaveLength(1);
   });
 
   it("NIN check failed: try again, or ask a person to review", async () => {
     let profile = artisan({
       verification_mode: "nin",
-      checks: [{ kind: "id", status: "failed", note: "We couldn't find that NIN.", id_type: "nin", id_number_last4: "0000", attempts: 1, can_request_review: true }],
+      checks: [
+        {
+          kind: "id",
+          status: "failed",
+          note: "We couldn't find that NIN.",
+          id_type: "nin",
+          id_number_last4: "0000",
+          attempts: 1,
+          can_request_review: true,
+        },
+      ],
     });
     const calls = mockFetch((c) => {
       if (c.url.endsWith("/verification/review/")) {
-        profile = artisan({ verification_mode: "nin", checks: [{ kind: "id", status: "pending", note: "", id_type: "nin", id_number_last4: "0000", attempts: 1, review_requested_at: "2026-10-17T10:00:00Z" }] });
+        profile = artisan({
+          verification_mode: "nin",
+          checks: [
+            {
+              kind: "id",
+              status: "pending",
+              note: "",
+              id_type: "nin",
+              id_number_last4: "0000",
+              attempts: 1,
+              review_requested_at: "2026-10-17T10:00:00Z",
+            },
+          ],
+        });
         return json(200, profile);
       }
       if (c.url.endsWith("/artisans/me/")) return json(200, profile);
       return undefined;
     });
     renderWithClient(<IdCheck />);
-    expect(await screen.findByText(/didn't pass: We couldn't find that NIN/)).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Ask a person to review" }));
+    expect(
+      await screen.findByText(/didn't pass: We couldn't find that NIN/),
+    ).toBeTruthy();
+    fireEvent.press(
+      screen.getByRole("button", { name: "Ask a person to review" }),
+    );
     expect(await screen.findByText(/will review it/)).toBeTruthy();
-    expect(calls.find((c) => c.url.endsWith("/verification/review/"))!.body).toEqual({ kind: "id" });
+    expect(
+      calls.find((c) => c.url.endsWith("/verification/review/"))!.body,
+    ).toEqual({ kind: "id" });
   });
 
   it("address: uploads a proof of address for automatic checking", async () => {
     let profile = artisan({
       verification_mode: "nin",
-      checks: [{ kind: "address", status: "not_started", note: "", id_type: "", id_number_last4: "", attempts: 0 }],
+      checks: [
+        {
+          kind: "address",
+          status: "not_started",
+          note: "",
+          id_type: "",
+          id_number_last4: "",
+          attempts: 0,
+        },
+      ],
     });
     const calls = mockFetch((c) => {
       if (c.url.endsWith("/verification/address/")) {
-        profile = artisan({ verification_mode: "nin", checks: [{ kind: "address", status: "processing", note: "", id_type: "", id_number_last4: "", attempts: 1 }] });
+        profile = artisan({
+          verification_mode: "nin",
+          checks: [
+            {
+              kind: "address",
+              status: "processing",
+              note: "",
+              id_type: "",
+              id_number_last4: "",
+              attempts: 1,
+            },
+          ],
+        });
         return json(200, profile);
       }
       if (c.url.endsWith("/artisans/me/")) return json(200, profile);
       return undefined;
     });
     renderWithClient(<AddressCheck />);
-    expect(await screen.findByText("Your address: 4 Ado Road, Lagos, Lagos")).toBeTruthy();
+    expect(
+      await screen.findByText("Your address: 4 Ado Road, Lagos, Lagos"),
+    ).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Take a photo" }));
     await screen.findByLabelText("Photo of the document");
     fireEvent.press(screen.getByRole("button", { name: "Send for checking" }));
     expect(await screen.findByText("Checking your document…")).toBeTruthy();
-    expect(calls.find((c) => c.url.endsWith("/verification/address/"))!.raw).toBeInstanceOf(FormData);
+    expect(
+      calls.find((c) => c.url.endsWith("/verification/address/"))!.raw,
+    ).toBeInstanceOf(FormData);
   });
 
   it("parses dates of birth", () => {
@@ -455,7 +899,10 @@ describe("work: artisans", () => {
 
   it("only offers visit times still ahead", () => {
     const at = new Date(2026, 9, 15, 13, 50); // 1:50pm: 10am today has passed, 2pm is too soon
-    expect(visitChoices(at).map((c) => `${c.day} ${c.part}`)).toEqual(["tomorrow morning", "tomorrow afternoon"]);
+    expect(visitChoices(at).map((c) => `${c.day} ${c.part}`)).toEqual([
+      "tomorrow morning",
+      "tomorrow afternoon",
+    ]);
     const early = new Date(2026, 9, 15, 7, 0);
     expect(visitChoices(early)).toHaveLength(4);
   });

@@ -529,7 +529,12 @@
       "chooseHome": "Choose the home this is about.",
       "chooseCategory": "Choose what needs fixing.",
       "needTitle": "Say in a few words what's wrong.",
-      "needDescription": "Tell us a bit more so the artisan comes prepared."
+      "needDescription": "Tell us a bit more so the artisan comes prepared.",
+      "suggest": "Suggest for me",
+      "suggestHint": "Homesika reads your description and fills in the type, urgency and a short title.",
+      "suggested": "Filled in by Homesika from your description. Change anything that's wrong.",
+      "needMore": "Describe the problem first (at least a few words).",
+      "safety": "Stay safe now"
     },
     "detail": {
       "title": "Repair {{reference}}",
@@ -930,6 +935,21 @@
         "resolved": "Resolved",
         "dismissed": "Closed"
       }
+    },
+    "fault": {
+      "button": "Report a fault",
+      "buttonHint": "Broken street light, burst pipe, faulty gate: it goes to the estate office",
+      "title": "Report a fault",
+      "intro": "Tell the estate office what's broken. Homesika sorts it so the right artisan is sent.",
+      "what": "What's broken?",
+      "whatHint": "What, where and since when, in your own words",
+      "where": "Where (optional)",
+      "whereHint": "e.g. your house, Gate 1, the road by Block C",
+      "send": "Send to the estate office",
+      "tooShort": "Tell us a bit more so the artisan comes prepared.",
+      "sent": "Fault reported",
+      "sentBody": "Reference {{ref}}. The estate office will look at it. Sorted as: {{category}}, {{priority}}.",
+      "aiNote": "Homesika uses AI to sort fault reports. The estate office checks each one."
     }
   },
   "referral": {

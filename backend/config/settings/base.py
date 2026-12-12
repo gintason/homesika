@@ -187,6 +187,7 @@ REST_FRAMEWORK = {
         "listing": env("THROTTLE_LISTING", default="30/min"),
         "bills": env("THROTTLE_BILLS", default="30/min"),
         "tickets": env("THROTTLE_TICKETS", default="30/hour"),
+        "ai_suggest": env("THROTTLE_AI_SUGGEST", default="60/hour"),  # each one may be a paid AI call
         "vouch": env("THROTTLE_VOUCH", default="20/hour"),
         "estate_join": env("THROTTLE_ESTATE_JOIN", default="10/hour"),
         "gate_verify": env("THROTTLE_GATE_VERIFY", default="60/min"),

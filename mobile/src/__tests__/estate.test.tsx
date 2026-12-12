@@ -8,6 +8,7 @@ import AlertScreen from "@/app/(app)/alert/[id]";
 import EstateHome from "@/app/(app)/estate/index";
 import JoinEstate from "@/app/(app)/estate/join";
 import NewGatePass from "@/app/(app)/estate/pass";
+import ReportFault from "@/app/(app)/estate/fault";
 import ReportConcern from "@/app/(app)/estate/report";
 import { HOLD_MS, sendAlert } from "@/lib/panic";
 import { setSecure, tokens } from "@/lib/secure";
@@ -458,5 +459,48 @@ describe("security concern", () => {
     });
     expect(screen.getByText(/security was alerted straight away/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Call 112" })).toBeTruthy();
+  });
+});
+
+describe("estate fault", () => {
+  it("sends the resident's words; the server sorts it and the reply says how", async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ estate: "es1" });
+    const calls: Call[] = [];
+    mockFetch((c) => {
+      if (c.url.endsWith("/me/tickets/estate-fault/")) {
+        calls.push(c);
+        return json(201, {
+          id: "t9",
+          reference: "HS-7Q2K",
+          status: "awaiting_approval",
+          category: "electrical",
+          priority: "normal",
+          title: "Street light out",
+        });
+      }
+      return undefined;
+    });
+    renderWithClient(<ReportFault />);
+    fireEvent.press(
+      screen.getByRole("button", { name: "Send to the estate office" }),
+    );
+    expect(
+      screen.getByText("Tell us a bit more so the artisan comes prepared."),
+    ).toBeTruthy();
+    fireEvent.changeText(
+      screen.getByLabelText("What's broken?"),
+      "Street light by Gate 1 no dey work",
+    );
+    fireEvent.changeText(screen.getByLabelText("Where (optional)"), "Gate 1");
+    fireEvent.press(
+      screen.getByRole("button", { name: "Send to the estate office" }),
+    );
+    expect(await screen.findByText(/Reference HS-7Q2K/)).toBeTruthy();
+    expect(screen.getByText(/Electrical, Normal/)).toBeTruthy();
+    expect(calls[0]!.body).toEqual({
+      estate: "es1",
+      description: "Street light by Gate 1 no dey work",
+      where: "Gate 1",
+    });
   });
 });

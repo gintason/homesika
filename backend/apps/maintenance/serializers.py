@@ -200,9 +200,11 @@ class TicketSerializer(serializers.ModelSerializer):
 
 class ReportSerializer(serializers.Serializer):
     lease = serializers.UUIDField(help_text="One of the tenant's active leases (GET /me/leases/).")
-    category = serializers.ChoiceField(choices=Trade.choices)
-    priority = serializers.ChoiceField(choices=Ticket.Priority.choices, default=Ticket.Priority.NORMAL)
-    title = serializers.CharField(max_length=120)
+    category = serializers.ChoiceField(
+        choices=Trade.choices, required=False, help_text="Leave out to let the maintenance assistant choose."
+    )
+    priority = serializers.ChoiceField(choices=Ticket.Priority.choices, required=False)
+    title = serializers.CharField(max_length=120, required=False, allow_blank=True)
     description = serializers.CharField(max_length=2000)
     access_notes = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
 
@@ -329,3 +331,27 @@ class ArtisanJobSerializer(serializers.ModelSerializer):
             J.ON_SITE: ["complete", "comment", "photo"],
             J.COMPLETED: ["comment"],
         }.get(obj.status, [])
+
+
+class TriageRequestSerializer(serializers.Serializer):
+    description = serializers.CharField(max_length=2000)
+
+
+class TriageSerializer(serializers.Serializer):
+    """A suggestion the person can change before sending. Dangerous faults are always emergencies."""
+
+    category = serializers.ChoiceField(choices=Trade.choices)
+    priority = serializers.ChoiceField(choices=Ticket.Priority.choices)
+    title = serializers.CharField()
+    danger = serializers.BooleanField()
+    safety_tip = serializers.CharField(help_text="What to do now to stay safe; empty unless danger.")
+    suggested_by = serializers.ChoiceField(choices=["ai", "rules"])
+
+
+class EstateFaultSerializer(serializers.Serializer):
+    estate = serializers.UUIDField()
+    description = serializers.CharField(max_length=2000)
+    where = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
+    category = serializers.ChoiceField(choices=Trade.choices, required=False)
+    priority = serializers.ChoiceField(choices=Ticket.Priority.choices, required=False)
+    title = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")

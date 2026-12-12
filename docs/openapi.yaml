@@ -2301,6 +2301,62 @@ paths:
               schema:
                 $ref: '#/components/schemas/Ticket'
           description: ''
+  /api/v1/me/tickets/estate-fault/:
+    post:
+      operationId: me_tickets_estate_fault_create
+      description: A verified estate resident reports a fault to the estate office
+        (trade chosen if left out).
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstateFault'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EstateFault'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EstateFault'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+          description: ''
+  /api/v1/me/tickets/triage/:
+    post:
+      operationId: me_tickets_triage_create
+      description: The maintenance assistant suggests the trade, priority and a title
+        from the person's own words.
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TriageRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TriageRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TriageRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Triage'
+          description: ''
   /api/v1/me/transaction-pin/:
     post:
       operationId: me_transaction_pin_create
@@ -10006,6 +10062,30 @@ components:
       required:
       - address
       - name
+    EstateFault:
+      type: object
+      properties:
+        estate:
+          type: string
+          format: uuid
+        description:
+          type: string
+          maxLength: 2000
+        where:
+          type: string
+          default: ''
+          maxLength: 200
+        category:
+          $ref: '#/components/schemas/TradeEnum'
+        priority:
+          $ref: '#/components/schemas/TicketPriorityEnum'
+        title:
+          type: string
+          default: ''
+          maxLength: 120
+      required:
+      - description
+      - estate
     EstateInfo:
       type: object
       properties:
@@ -14307,11 +14387,27 @@ components:
           format: uuid
           description: One of the tenant's active leases (GET /me/leases/).
         category:
-          $ref: '#/components/schemas/TradeEnum'
-        priority:
           allOf:
-          - $ref: '#/components/schemas/TicketPriorityEnum'
-          default: normal
+          - $ref: '#/components/schemas/TradeEnum'
+          description: |-
+            Leave out to let the maintenance assistant choose.
+
+            * `plumbing` - Plumbing
+            * `electrical` - Electrical
+            * `carpentry` - Carpentry and doors
+            * `painting` - Painting
+            * `ac` - Air conditioning
+            * `generator` - Generator repair
+            * `roofing` - Roofing
+            * `tiling` - Tiling and masonry
+            * `welding` - Welding and gates
+            * `appliance` - Appliance repair
+            * `pest` - Pest control
+            * `cleaning` - Cleaning
+            * `locksmith` - Locks and keys
+            * `other` - Other
+        priority:
+          $ref: '#/components/schemas/TicketPriorityEnum'
         title:
           type: string
           maxLength: 120
@@ -14323,10 +14419,8 @@ components:
           default: ''
           maxLength: 200
       required:
-      - category
       - description
       - lease
-      - title
     Requirements:
       type: object
       properties:
@@ -14760,6 +14854,14 @@ components:
           maxLength: 4000
       required:
       - body
+    SuggestedByEnum:
+      enum:
+      - ai
+      - rules
+      type: string
+      description: |-
+        * `ai` - ai
+        * `rules` - rules
     SuggestionEnum:
       enum:
       - ready
@@ -15110,6 +15212,39 @@ components:
       - login_pin
       - pin
       - pin_confirm
+    Triage:
+      type: object
+      description: A suggestion the person can change before sending. Dangerous faults
+        are always emergencies.
+      properties:
+        category:
+          $ref: '#/components/schemas/TradeEnum'
+        priority:
+          $ref: '#/components/schemas/TicketPriorityEnum'
+        title:
+          type: string
+        danger:
+          type: boolean
+        safety_tip:
+          type: string
+          description: What to do now to stay safe; empty unless danger.
+        suggested_by:
+          $ref: '#/components/schemas/SuggestedByEnum'
+      required:
+      - category
+      - danger
+      - priority
+      - safety_tip
+      - suggested_by
+      - title
+    TriageRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          maxLength: 2000
+      required:
+      - description
     Trigger:
       type: object
       properties:

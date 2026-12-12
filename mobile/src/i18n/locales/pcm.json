@@ -530,7 +530,12 @@
       "chooseHome": "Choose the house wey e concern.",
       "chooseCategory": "Choose wetin need fixing.",
       "needTitle": "Talk for small words wetin spoil.",
-      "needDescription": "Explain small more make artisan come prepare."
+      "needDescription": "Explain small more make artisan come prepare.",
+      "suggest": "Help me fill am",
+      "suggestHint": "Homesika go read wetin you write, then fill the type, how urgent and short title.",
+      "suggested": "Homesika fill am from wetin you write. Change anything wey no correct.",
+      "needMore": "First describe the wahala (at least small words).",
+      "safety": "Make you dey safe now"
     },
     "detail": {
       "title": "Repair {{reference}}",
@@ -931,6 +936,21 @@
         "resolved": "Dem don settle am",
         "dismissed": "Dem don close am"
       }
+    },
+    "fault": {
+      "button": "Report wetin spoil",
+      "buttonHint": "Street light wey spoil, pipe wey burst, gate wey no work: e go reach estate office",
+      "title": "Report wetin spoil",
+      "intro": "Tell estate office wetin spoil. Homesika go arrange am so the correct artisan go come.",
+      "what": "Wetin spoil?",
+      "whatHint": "Wetin, where and since when, your own way",
+      "where": "Where (no be must)",
+      "whereHint": "e.g. your house, Gate 1, the road near Block C",
+      "send": "Send am to estate office",
+      "tooShort": "Tell us small more so the artisan go come prepared.",
+      "sent": "We don report am",
+      "sentBody": "Reference {{ref}}. Estate office go check am. We arrange am as: {{category}}, {{priority}}.",
+      "aiNote": "Homesika dey use AI arrange fault reports. Estate office dey check every one."
     }
   },
   "referral": {

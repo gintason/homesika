@@ -93,6 +93,8 @@ CAPABILITIES: dict[str, set[str]] = {
         "payment.view",
         "payment.link",
         "maintenance.view",
+        "maintenance.manage",  # residents' fault reports go to the estate office (AI maintenance assistant)
+        "maintenance.approve",
         "estate.view",
         "estate.manage",
         "security.view",
