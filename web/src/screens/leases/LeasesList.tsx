@@ -12,7 +12,14 @@ export function LeasesList() {
   const [status, setStatus] = useState("");
   return (
     <>
-      <PageHeader title={t.title} actions={can("lease.manage") && <ButtonLink to={`${base}/leases/new`}>{t.new}</ButtonLink>} />
+      <PageHeader
+        title={t.title}
+        actions={
+          can("lease.manage") && (
+            <ButtonLink to={`${base}/leases/new`}>{t.new}</ButtonLink>
+          )
+        }
+      />
       <div className="mb-4 max-w-xs">
         <Select
           label={t.status}

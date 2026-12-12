@@ -116,6 +116,8 @@ const CAPABILITIES: Record<Role, ReadonlySet<string>> = {
     "payment.view",
     "payment.link",
     "maintenance.view",
+    "maintenance.manage",
+    "maintenance.approve",
     "estate.view",
     "estate.manage",
     "security.view",

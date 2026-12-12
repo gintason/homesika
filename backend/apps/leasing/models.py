@@ -95,6 +95,9 @@ class Charge(TimeStampedModel):
         SERVICE_CHARGE = "service_charge", _("Service charge")
         DEPOSIT = "deposit", _("Caution deposit")
         DUES = "dues", _("Estate dues")
+        ELECTRICITY = "electricity", _("Electricity")
+        WATER = "water", _("Water")
+        WASTE = "waste", _("Waste collection")
         OTHER = "other", _("Other")
 
     class Status(models.TextChoices):

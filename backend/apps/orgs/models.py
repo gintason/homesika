@@ -29,6 +29,13 @@ class Organization(TimeStampedModel):
     rent_reminders_enabled = models.BooleanField(
         default=True, help_text=_("Send tenants SMS reminders before and after rent is due.")
     )
+    ai_reminder_wording = models.BooleanField(
+        default=False,
+        help_text=_(
+            "Let Homesika AI word each reminder for the tenant (their language, a kind tone). Amounts, dates "
+            "and the pay link always come from our records; if a check fails the standard wording is sent."
+        ),
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )

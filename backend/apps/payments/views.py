@@ -6,11 +6,11 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import extend_schema
-from rest_framework import generics, mixins, permissions, status, viewsets
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import generics, mixins, permissions, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 
 from apps.core.idempotency import idempotent
@@ -18,7 +18,7 @@ from apps.core.money import to_major
 from apps.orgs.permissions import OrgScopedMixin
 from apps.properties.views import OrgContextMixin
 
-from . import gateways, receipts, services
+from . import gateways, receipts, reminders, services
 from .models import GatewayEvent, Payment, PaymentLink, SettlementAccount
 from .serializers import (
     ManualPaymentSerializer,
@@ -384,3 +384,40 @@ def gateway_webhook(request, gateway_name):
 
         process_gateway_event.delay(str(event.pk))
     return HttpResponse(status=200)
+
+
+class ReminderPreviewThrottle(UserRateThrottle):
+    scope = "ai_suggest"
+
+
+class ReminderPreviewSerializer(serializers.Serializer):
+    sample = serializers.BooleanField()
+    stage = serializers.CharField()
+    language = serializers.CharField()
+    template = serializers.CharField()
+    ai = serializers.CharField(allow_null=True)
+
+
+class ReminderPreviewView(OrgScopedMixin, APIView):
+    """GET /orgs/{id}/reminder-preview/?stage=late_7&language=en|pcm
+
+    A sample reminder (made-up tenant "Ada", sample amount) in the standard wording and, if AI is
+    available and its text passes every check, the AI wording, so a manager can judge before switching
+    AI wording on. No tenant data is sent to the model."""
+
+    capabilities = {"get": "org.manage"}
+    throttle_classes = [ReminderPreviewThrottle]
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("stage", str, enum=list(reminders.STAGES.values())),
+            OpenApiParameter("language", str, enum=["en", "pcm"]),
+        ],
+        responses=ReminderPreviewSerializer,
+    )
+    def get(self, request, *args, **kwargs):
+        stage = request.query_params.get("stage", "late_7")
+        if stage not in reminders.STAGE_OFFSET:
+            stage = "late_7"
+        language = "pcm" if request.query_params.get("language") == "pcm" else "en"
+        return Response(reminders.preview(self.org, stage=stage, language=language))

@@ -1,11 +1,26 @@
 import { useState, type FormEvent } from "react";
 
-import { Banner, Button, Card, ConfirmDialog, DataTable, PhoneInput, Select, StatusBadge, optionsFrom, useToast } from "../../components";
+import {
+  Banner,
+  Button,
+  Card,
+  ConfirmDialog,
+  DataTable,
+  PhoneInput,
+  Select,
+  StatusBadge,
+  optionsFrom,
+  useToast,
+} from "../../components";
 import { fmt, strings } from "../../i18n";
 import { api, errorText } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useOrg } from "../../lib/org";
-import { formatPhone, isValidNigerianPhone, normalisePhone } from "../../lib/phone";
+import {
+  formatPhone,
+  isValidNigerianPhone,
+  normalisePhone,
+} from "../../lib/phone";
 import { useInvalidateOrg, useOrgQuery } from "../../lib/queries";
 import type { Membership, Role } from "../../lib/types";
 
@@ -39,13 +54,20 @@ export function TeamSettings() {
     setErrors({});
     setBusy(true);
     try {
-      await api(`/orgs/${org.id}/members/`, { method: "POST", body: { phone_number: normalisePhone(phone), role } });
+      await api(`/orgs/${org.id}/members/`, {
+        method: "POST",
+        body: { phone_number: normalisePhone(phone), role },
+      });
       await invalidate();
       toast.show(t.invited);
       setPhone("");
     } catch (err) {
       const e2 = err as { fieldErrors?: Record<string, string> };
-      if (e2.fieldErrors?.phone_number || e2.fieldErrors?.role) setErrors({ phone: e2.fieldErrors.phone_number, role: e2.fieldErrors.role });
+      if (e2.fieldErrors?.phone_number || e2.fieldErrors?.role)
+        setErrors({
+          phone: e2.fieldErrors.phone_number,
+          role: e2.fieldErrors.role,
+        });
       else setFormError(errorText(err));
     } finally {
       setBusy(false);
@@ -55,7 +77,10 @@ export function TeamSettings() {
   const changeRole = async (m: Membership, next: string) => {
     setRowError(null);
     try {
-      await api(`/orgs/${org.id}/members/${m.id}/`, { method: "PATCH", body: { role: next } });
+      await api(`/orgs/${org.id}/members/${m.id}/`, {
+        method: "PATCH",
+        body: { role: next },
+      });
       await invalidate();
       toast.show(t.roleChanged);
     } catch (err) {
@@ -68,7 +93,9 @@ export function TeamSettings() {
     setRemoveBusy(true);
     setRemoveError(null);
     try {
-      await api(`/orgs/${org.id}/members/${removing.id}/`, { method: "DELETE" });
+      await api(`/orgs/${org.id}/members/${removing.id}/`, {
+        method: "DELETE",
+      });
       await invalidate();
       toast.show(t.removed);
       setRemoving(null);
@@ -80,7 +107,8 @@ export function TeamSettings() {
   };
 
   // The members API has no user id, so "me" is recognised by phone number.
-  const isMe = (m: Membership) => Boolean(user && m.phone_number === user.phone_number);
+  const isMe = (m: Membership) =>
+    Boolean(user && m.phone_number === user.phone_number);
 
   return (
     <div className="space-y-6">
@@ -88,8 +116,19 @@ export function TeamSettings() {
         <Card title={t.invite} className="max-w-2xl">
           <form onSubmit={invite} noValidate className="space-y-4">
             {formError && <Banner tone="error">{formError}</Banner>}
-            <PhoneInput value={phone} onChange={setPhone} error={errors.phone} hint={t.inviteHint} />
-            <Select label={t.role} options={ROLES} value={role} onChange={(e) => setRole(e.target.value as Role)} error={errors.role} />
+            <PhoneInput
+              value={phone}
+              onChange={setPhone}
+              error={errors.phone}
+              hint={t.inviteHint}
+            />
+            <Select
+              label={t.role}
+              options={ROLES}
+              value={role}
+              onChange={(e) => setRole(e.target.value as Role)}
+              error={errors.role}
+            />
             <Button type="submit" loading={busy}>
               {t.invite}
             </Button>
@@ -97,7 +136,11 @@ export function TeamSettings() {
         </Card>
       )}
       <Card title={t.members}>
-        {rowError && <Banner tone="error" className="mb-4">{rowError}</Banner>}
+        {rowError && (
+          <Banner tone="error" className="mb-4">
+            {rowError}
+          </Banner>
+        )}
         <DataTable
           caption={t.members}
           rows={members.data}
@@ -107,8 +150,16 @@ export function TeamSettings() {
           rowKey={(m) => m.id}
           empty={{ title: strings.common.none }}
           columns={[
-            { key: "name", header: strings.fields.name, cell: (m) => <span className="font-medium">{m.name || "—"}</span> },
-            { key: "phone", header: strings.fields.phone, cell: (m) => formatPhone(m.phone_number) },
+            {
+              key: "name",
+              header: strings.fields.name,
+              cell: (m) => <span className="font-medium">{m.name || "—"}</span>,
+            },
+            {
+              key: "phone",
+              header: strings.fields.phone,
+              cell: (m) => formatPhone(m.phone_number),
+            },
             {
               key: "role",
               header: t.role,
@@ -125,7 +176,11 @@ export function TeamSettings() {
                   strings.orgs.roles[m.role]
                 ),
             },
-            { key: "status", header: strings.charges.status, cell: (m) => <StatusBadge status={m.status} /> },
+            {
+              key: "status",
+              header: strings.charges.status,
+              cell: (m) => <StatusBadge status={m.status} />,
+            },
             ...(manage
               ? [
                   {
@@ -134,7 +189,11 @@ export function TeamSettings() {
                     hideHeader: true,
                     cell: (m: Membership) =>
                       isMe(m) ? null : (
-                        <Button variant="ghost" onClick={() => setRemoving(m)} aria-label={`${strings.common.remove} ${m.name || formatPhone(m.phone_number)}`}>
+                        <Button
+                          variant="ghost"
+                          onClick={() => setRemoving(m)}
+                          aria-label={`${strings.common.remove} ${m.name || formatPhone(m.phone_number)}`}
+                        >
                           {strings.common.remove}
                         </Button>
                       ),
@@ -151,7 +210,9 @@ export function TeamSettings() {
           setRemoveError(null);
         }}
         onConfirm={() => void remove()}
-        title={fmt(t.removeTitle, { name: removing?.name || formatPhone(removing?.phone_number) })}
+        title={fmt(t.removeTitle, {
+          name: removing?.name || formatPhone(removing?.phone_number),
+        })}
         description={t.removeBody}
         confirmLabel={strings.common.remove}
         destructive

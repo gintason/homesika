@@ -1,13 +1,29 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
-import { Banner, Button, Card, PhoneInput, Select, Switch, TextArea, TextField, optionsFrom, useToast } from "../../components";
+import {
+  Banner,
+  Button,
+  Card,
+  PhoneInput,
+  Select,
+  Switch,
+  TextArea,
+  TextField,
+  optionsFrom,
+  useToast,
+} from "../../components";
 import { strings } from "../../i18n";
 import { api } from "../../lib/api";
 import { useForm } from "../../lib/form";
 import { useOrg } from "../../lib/org";
-import { formatPhone, isValidNigerianPhone, normalisePhone } from "../../lib/phone";
+import {
+  formatPhone,
+  isValidNigerianPhone,
+  normalisePhone,
+} from "../../lib/phone";
 import type { Organization } from "../../lib/types";
+import { ReminderPreviewButton } from "./ReminderPreview";
 
 const t = strings.settings;
 
@@ -24,6 +40,7 @@ export function OrgSettings() {
     email: org.email,
     address: org.address,
     rent_reminders_enabled: org.rent_reminders_enabled,
+    ai_reminder_wording: org.ai_reminder_wording,
   });
   const v = form.values;
 
@@ -32,7 +49,10 @@ export function OrgSettings() {
     if (
       !form.validate({
         name: v.name.trim() ? undefined : strings.common.required,
-        phone_number: !v.phone_number || isValidNigerianPhone(v.phone_number) ? undefined : strings.fields.phoneInvalid,
+        phone_number:
+          !v.phone_number || isValidNigerianPhone(v.phone_number)
+            ? undefined
+            : strings.fields.phoneInvalid,
       })
     )
       return;
@@ -47,6 +67,7 @@ export function OrgSettings() {
           email: v.email.trim(),
           address: v.address.trim(),
           rent_reminders_enabled: v.rent_reminders_enabled,
+          ai_reminder_wording: v.ai_reminder_wording,
         },
       });
       await qc.invalidateQueries({ queryKey: ["orgs"] });
@@ -64,11 +85,35 @@ export function OrgSettings() {
         {!manage && <Banner tone="info">{t.readOnly}</Banner>}
         {form.formError && <Banner tone="error">{form.formError}</Banner>}
         <fieldset disabled={!manage} className="space-y-4">
-          <TextField label={strings.orgs.name} required {...form.text("name")} />
-          <Select label={strings.orgs.kind} options={optionsFrom(strings.orgs.kinds, ["platform"])} {...form.text("kind")} />
-          <PhoneInput label={strings.orgs.phone} optional value={v.phone_number} onChange={(x) => form.set("phone_number", x)} error={form.errors.phone_number} />
-          <TextField label={strings.orgs.email} type="email" optional {...form.text("email")} />
-          <TextArea label={strings.fields.address} optional rows={2} {...form.text("address")} />
+          <TextField
+            label={strings.orgs.name}
+            required
+            {...form.text("name")}
+          />
+          <Select
+            label={strings.orgs.kind}
+            options={optionsFrom(strings.orgs.kinds, ["platform"])}
+            {...form.text("kind")}
+          />
+          <PhoneInput
+            label={strings.orgs.phone}
+            optional
+            value={v.phone_number}
+            onChange={(x) => form.set("phone_number", x)}
+            error={form.errors.phone_number}
+          />
+          <TextField
+            label={strings.orgs.email}
+            type="email"
+            optional
+            {...form.text("email")}
+          />
+          <TextArea
+            label={strings.fields.address}
+            optional
+            rows={2}
+            {...form.text("address")}
+          />
           <Switch
             label={t.reminders}
             hint={t.remindersHint}
@@ -76,7 +121,15 @@ export function OrgSettings() {
             onChange={(x) => form.set("rent_reminders_enabled", x)}
             disabled={!manage}
           />
+          <Switch
+            label={t.aiWording}
+            hint={t.aiWordingHint}
+            checked={v.ai_reminder_wording}
+            onChange={(x) => form.set("ai_reminder_wording", x)}
+            disabled={!manage || !v.rent_reminders_enabled}
+          />
         </fieldset>
+        {manage && <ReminderPreviewButton />}
         {manage && (
           <Button type="submit" loading={busy}>
             {strings.common.saveChanges}

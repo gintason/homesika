@@ -96,6 +96,9 @@ export type ChargeKind =
   | "service_charge"
   | "deposit"
   | "dues"
+  | "electricity"
+  | "water"
+  | "waste"
   | "other";
 
 export type Charge = {

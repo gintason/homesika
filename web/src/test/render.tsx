@@ -10,7 +10,10 @@ import type { Organization, Role } from "../lib/types";
 
 export const ORG_ID = "11111111-1111-1111-1111-111111111111";
 
-export function makeOrg(role: Role = "owner", overrides: Partial<Organization> = {}): Organization {
+export function makeOrg(
+  role: Role = "owner",
+  overrides: Partial<Organization> = {},
+): Organization {
   return {
     id: ORG_ID,
     name: "Adeyemi Properties",
@@ -22,6 +25,7 @@ export function makeOrg(role: Role = "owner", overrides: Partial<Organization> =
     email: "",
     address: "",
     rent_reminders_enabled: true,
+    ai_reminder_wording: false,
     my_role: role,
     created_at: "2026-10-01T09:00:00Z",
     ...overrides,
@@ -29,7 +33,9 @@ export function makeOrg(role: Role = "owner", overrides: Partial<Organization> =
 }
 
 export function testQueryClient() {
-  return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
 }
 
 /** Shows the current location so tests can assert navigation. */

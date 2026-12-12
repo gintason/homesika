@@ -6776,6 +6776,52 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/orgs/{org_id}/reminder-preview/:
+    get:
+      operationId: orgs_reminder_preview_retrieve
+      description: |-
+        GET /orgs/{id}/reminder-preview/?stage=late_7&language=en|pcm
+
+        A sample reminder (made-up tenant "Ada", sample amount) in the standard wording and, if AI is
+        available and its text passes every check, the AI wording, so a manager can judge before switching
+        AI wording on. No tenant data is sent to the model.
+      parameters:
+      - in: query
+        name: language
+        schema:
+          type: string
+          enum:
+          - en
+          - pcm
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: stage
+        schema:
+          type: string
+          enum:
+          - before_1
+          - before_7
+          - due
+          - late_14
+          - late_3
+          - late_30
+          - late_7
+      tags:
+      - orgs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReminderPreview'
+          description: ''
   /api/v1/orgs/{org_id}/renewals/:
     get:
       operationId: orgs_renewals_list
@@ -9407,6 +9453,9 @@ components:
       - service_charge
       - deposit
       - dues
+      - electricity
+      - water
+      - waste
       - other
       type: string
       description: |-
@@ -9414,6 +9463,9 @@ components:
         * `service_charge` - Service charge
         * `deposit` - Caution deposit
         * `dues` - Estate dues
+        * `electricity` - Electricity
+        * `water` - Water
+        * `waste` - Waste collection
         * `other` - Other
     ChargeStatusEnum:
       enum:
@@ -12157,6 +12209,11 @@ components:
         rent_reminders_enabled:
           type: boolean
           description: Send tenants SMS reminders before and after rent is due.
+        ai_reminder_wording:
+          type: boolean
+          description: Let Homesika AI word each reminder for the tenant (their language,
+            a kind tone). Amounts, dates and the pay link always come from our records;
+            if a check fails the standard wording is sent.
         my_role:
           type: string
           nullable: true
@@ -13251,6 +13308,11 @@ components:
         rent_reminders_enabled:
           type: boolean
           description: Send tenants SMS reminders before and after rent is due.
+        ai_reminder_wording:
+          type: boolean
+          description: Let Homesika AI word each reminder for the tenant (their language,
+            a kind tone). Amounts, dates and the pay link always come from our records;
+            if a check fails the standard wording is sent.
         my_role:
           type: string
           nullable: true
@@ -14248,6 +14310,26 @@ components:
       - summary
       - urgency
       - where
+    ReminderPreview:
+      type: object
+      properties:
+        sample:
+          type: boolean
+        stage:
+          type: string
+        language:
+          type: string
+        template:
+          type: string
+        ai:
+          type: string
+          nullable: true
+      required:
+      - ai
+      - language
+      - sample
+      - stage
+      - template
     RenewalDraft:
       type: object
       properties:

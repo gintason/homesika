@@ -12,23 +12,43 @@ describe("Help articles", () => {
       [`GET ${PATH}`]: { body: [] },
       [`POST ${PATH}`]: { status: 201, body: { id: "k1" } },
     });
-    renderOrgScreen(<HelpArticles />, { path: "settings/help-articles", url: "settings/help-articles", role: "manager" });
-    fireEvent.click((await screen.findAllByRole("button", { name: "New article" }))[0]!);
+    renderOrgScreen(<HelpArticles />, {
+      path: "settings/help-articles",
+      url: "settings/help-articles",
+      role: "manager",
+    });
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: "New article" }))[0]!,
+    );
     const dialog = within(screen.getByRole("dialog", { name: "New article" }));
 
     fireEvent.click(dialog.getByRole("button", { name: "New article" }));
     expect(dialog.getAllByText("This field is required.")).toHaveLength(3);
 
-    fireEvent.change(dialog.getByLabelText("Title"), { target: { value: "How to pay rent" } });
-    fireEvent.change(dialog.getByLabelText("Short name"), { target: { value: "How To Pay" } });
-    fireEvent.change(dialog.getByLabelText("Article"), { target: { value: "Pay with the link we send you." } });
+    fireEvent.change(dialog.getByLabelText("Title"), {
+      target: { value: "How to pay rent" },
+    });
+    fireEvent.change(dialog.getByLabelText("Short name"), {
+      target: { value: "How To Pay" },
+    });
+    fireEvent.change(dialog.getByLabelText("Article"), {
+      target: { value: "Pay with the link we send you." },
+    });
     fireEvent.click(dialog.getByRole("button", { name: "New article" }));
-    expect(dialog.getByText("Use only lowercase letters, numbers and dashes.")).toBeInTheDocument();
+    expect(
+      dialog.getByText("Use only lowercase letters, numbers and dashes."),
+    ).toBeInTheDocument();
     expect(m.find("POST", PATH)).toHaveLength(0);
 
-    fireEvent.change(dialog.getByLabelText("Short name"), { target: { value: "how-to-pay" } });
-    fireEvent.change(dialog.getByLabelText("Language"), { target: { value: "pcm" } });
-    fireEvent.click(dialog.getByLabelText("Prospects (people looking for a home)"));
+    fireEvent.change(dialog.getByLabelText("Short name"), {
+      target: { value: "how-to-pay" },
+    });
+    fireEvent.change(dialog.getByLabelText("Language"), {
+      target: { value: "pcm" },
+    });
+    fireEvent.click(
+      dialog.getByLabelText("Prospects (people looking for a home)"),
+    );
     fireEvent.click(dialog.getByLabelText("Tenants"));
     fireEvent.click(dialog.getByRole("button", { name: "New article" }));
     await waitFor(() => expect(m.find("POST", PATH)).toHaveLength(1));
@@ -40,13 +60,21 @@ describe("Help articles", () => {
       audience: ["tenant", "prospect"],
       status: "published",
     });
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("is only for kb.manage", () => {
     const m = mockFetch({});
-    renderOrgScreen(<HelpArticles />, { path: "settings/help-articles", url: "settings/help-articles", role: "agent" });
-    expect(screen.getByText("Only owners and managers can change help articles.")).toBeInTheDocument();
+    renderOrgScreen(<HelpArticles />, {
+      path: "settings/help-articles",
+      url: "settings/help-articles",
+      role: "agent",
+    });
+    expect(
+      screen.getByText("Only owners and managers can change help articles."),
+    ).toBeInTheDocument();
     expect(m.calls).toHaveLength(0);
   });
 });

@@ -1,6 +1,14 @@
 import { useState, type FormEvent } from "react";
 
-import { Banner, Button, Card, DataTable, StatusBadge, TextField, useToast } from "../../components";
+import {
+  Banner,
+  Button,
+  Card,
+  DataTable,
+  StatusBadge,
+  TextField,
+  useToast,
+} from "../../components";
 import { strings } from "../../i18n";
 import { api } from "../../lib/api";
 import { formatDate } from "../../lib/dates";
@@ -21,7 +29,12 @@ export function PayoutSettings() {
   const accounts = useOrgQuery<SettlementAccount[]>("/settlement-accounts/");
   const owner = can("org.manage");
   const [busy, setBusy] = useState(false);
-  const form = useForm({ bank_name: "", bank_code: "", account_number: "", account_name: "" });
+  const form = useForm({
+    bank_name: "",
+    bank_code: "",
+    account_number: "",
+    account_name: "",
+  });
   const v = form.values;
   const hasActive = accounts.data?.some((a) => a.status === "active");
 
@@ -31,8 +44,12 @@ export function PayoutSettings() {
     if (
       !form.validate({
         bank_name: v.bank_name.trim() ? undefined : req,
-        bank_code: /^\d{3,10}$/.test(v.bank_code.trim()) ? undefined : t.bankCodeHint,
-        account_number: /^\d{10}$/.test(v.account_number) ? undefined : t.accountNumberInvalid,
+        bank_code: /^\d{3,10}$/.test(v.bank_code.trim())
+          ? undefined
+          : t.bankCodeHint,
+        account_number: /^\d{10}$/.test(v.account_number)
+          ? undefined
+          : t.accountNumberInvalid,
         account_name: v.account_name.trim() ? undefined : req,
       })
     )
@@ -53,7 +70,12 @@ export function PayoutSettings() {
       idem.reset();
       await invalidate();
       toast.show(t.payoutSaved);
-      form.setValues({ bank_name: "", bank_code: "", account_number: "", account_name: "" });
+      form.setValues({
+        bank_name: "",
+        bank_code: "",
+        account_number: "",
+        account_name: "",
+      });
     } catch (err) {
       form.fromApiError(err);
     } finally {
@@ -65,7 +87,11 @@ export function PayoutSettings() {
     <div className="space-y-6">
       <Card title={t.payoutTab}>
         <p className="mb-4 text-base text-ink-600">{t.payoutIntro}</p>
-        {accounts.data && !hasActive && <Banner tone="warning" className="mb-4">{t.noPayout}</Banner>}
+        {accounts.data && !hasActive && (
+          <Banner tone="warning" className="mb-4">
+            {t.noPayout}
+          </Banner>
+        )}
         <DataTable
           caption={t.payoutTab}
           rows={accounts.data}
@@ -75,20 +101,36 @@ export function PayoutSettings() {
           rowKey={(a) => a.id}
           columns={[
             { key: "bank", header: t.bankName, cell: (a) => a.bank_name },
-            { key: "account", header: t.accountNumber, cell: (a) => `•••• ${a.account_last4}` },
+            {
+              key: "account",
+              header: t.accountNumber,
+              cell: (a) => `•••• ${a.account_last4}`,
+            },
             { key: "name", header: t.accountName, cell: (a) => a.account_name },
-            { key: "gateway", header: strings.payments.gateway, cell: (a) => a.gateway },
+            {
+              key: "gateway",
+              header: strings.payments.gateway,
+              cell: (a) => a.gateway,
+            },
             {
               key: "status",
               header: strings.charges.status,
               cell: (a) => (
                 <span className="space-y-1">
                   <StatusBadge status={a.status} />
-                  {a.failure_reason && <span className="block text-sm text-danger-700">{a.failure_reason}</span>}
+                  {a.failure_reason && (
+                    <span className="block text-sm text-danger-700">
+                      {a.failure_reason}
+                    </span>
+                  )}
                 </span>
               ),
             },
-            { key: "date", header: strings.fields.date, cell: (a) => formatDate(a.created_at) },
+            {
+              key: "date",
+              header: strings.fields.date,
+              cell: (a) => formatDate(a.created_at),
+            },
           ]}
         />
       </Card>
@@ -97,14 +139,22 @@ export function PayoutSettings() {
           <form onSubmit={submit} noValidate className="space-y-4">
             {form.formError && <Banner tone="error">{form.formError}</Banner>}
             <TextField label={t.bankName} {...form.text("bank_name")} />
-            <TextField label={t.bankCode} hint={t.bankCodeHint} inputMode="numeric" maxLength={10} {...form.text("bank_code")} />
+            <TextField
+              label={t.bankCode}
+              hint={t.bankCodeHint}
+              inputMode="numeric"
+              maxLength={10}
+              {...form.text("bank_code")}
+            />
             <TextField
               label={t.accountNumber}
               hint={t.accountNumberHint}
               inputMode="numeric"
               maxLength={10}
               {...form.text("account_number")}
-              onChange={(e) => form.set("account_number", e.target.value.replace(/\D/g, ""))}
+              onChange={(e) =>
+                form.set("account_number", e.target.value.replace(/\D/g, ""))
+              }
             />
             <TextField label={t.accountName} {...form.text("account_name")} />
             <Button type="submit" loading={busy}>

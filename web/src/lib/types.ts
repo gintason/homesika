@@ -75,6 +75,7 @@ export interface Organization {
   email: string;
   address: string;
   rent_reminders_enabled: boolean;
+  ai_reminder_wording: boolean;
   my_role: Role | null;
   created_at: ISODateTime;
 }
@@ -170,6 +171,9 @@ export type ChargeKind =
   | "service_charge"
   | "deposit"
   | "dues"
+  | "electricity"
+  | "water"
+  | "waste"
   | "other";
 export type ChargeStatus = "open" | "part_paid" | "paid" | "waived" | "void";
 export interface Charge {
@@ -1069,4 +1073,20 @@ export interface IncomeExpenditure {
     watch: string[];
     written_by: "ai" | "template";
   };
+}
+
+export type ReminderStage =
+  | "before_7"
+  | "before_1"
+  | "due"
+  | "late_3"
+  | "late_7"
+  | "late_14"
+  | "late_30";
+export interface ReminderPreview {
+  sample: boolean;
+  stage: ReminderStage;
+  language: "en" | "pcm";
+  template: string;
+  ai: string | null;
 }

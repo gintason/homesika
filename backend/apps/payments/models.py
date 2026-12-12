@@ -212,6 +212,7 @@ class ReminderLog(models.Model):
     stage = models.CharField(max_length=12)
     sent_at = models.DateTimeField(auto_now_add=True)
     payment_link = models.ForeignKey(PaymentLink, on_delete=models.SET_NULL, null=True, blank=True)
+    written_by = models.CharField(max_length=8, default="template", help_text=_("template or ai"))
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["charge", "stage"], name="reminder_once_per_stage")]

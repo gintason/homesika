@@ -149,6 +149,9 @@
       "service_charge": "Service charge",
       "deposit": "Caution deposit",
       "dues": "Estate dues",
+      "electricity": "Light bill",
+      "water": "Water bill",
+      "waste": "Waste (PSP) bill",
       "other": "Other charge"
     },
     "status": {

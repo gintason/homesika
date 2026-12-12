@@ -9,6 +9,7 @@ router.register("payments", views.PaymentViewSet, basename="payment")
 
 org_urls = [
     path("settlement-accounts/", views.SettlementAccountView.as_view(), name="settlement-accounts"),
+    path("reminder-preview/", views.ReminderPreviewView.as_view(), name="reminder-preview"),
     *router.urls,
 ]
 

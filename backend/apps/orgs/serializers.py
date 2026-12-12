@@ -22,6 +22,7 @@ class OrganizationSerializer(serializers.ModelSerializer):
             "email",
             "address",
             "rent_reminders_enabled",
+            "ai_reminder_wording",
             "my_role",
             "created_at",
         )
