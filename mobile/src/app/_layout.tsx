@@ -16,9 +16,12 @@ import tokens from "@/theme/tokens";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+/** Startup must never hang on the splash screen: if reading saved state stalls, start signed out. */
+export const BOOT_TIMEOUT_MS = 8000;
+
 export default function RootLayout() {
   const [queryClient] = useState(makeQueryClient);
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
@@ -30,20 +33,30 @@ export default function RootLayout() {
 
   useAppLock();
 
+  // Fonts that fail to load fall back to the system font rather than holding the splash screen forever.
+  const fontsReady = fontsLoaded || !!fontError;
+
   useEffect(() => {
-    hydrate().catch(() => useSession.setState({ status: "signedOut" }));
+    const signOutIfStillBooting = () => {
+      if (useSession.getState().status === "booting") useSession.setState({ status: "signedOut" });
+    };
+    const timer = setTimeout(signOutIfStillBooting, BOOT_TIMEOUT_MS);
+    hydrate()
+      .catch(signOutIfStillBooting)
+      .finally(() => clearTimeout(timer));
+    return () => clearTimeout(timer);
   }, [hydrate]);
 
   useEffect(() => {
-    if (fontsLoaded && status !== "booting") SplashScreen.hideAsync().catch(() => {});
-  }, [fontsLoaded, status]);
+    if (fontsReady && status !== "booting") SplashScreen.hideAsync().catch(() => {});
+  }, [fontsReady, status]);
 
   // Never leave one user's cached data around for the next session.
   useEffect(() => {
     if (status === "signedOut") queryClient.clear();
   }, [status, queryClient]);
 
-  if (!fontsLoaded || status === "booting") return null; // splash stays visible
+  if (!fontsReady || status === "booting") return null; // splash stays visible
 
   const background = tokens.color.surface.background;
   return (
