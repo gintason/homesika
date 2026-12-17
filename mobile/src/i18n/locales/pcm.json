@@ -47,7 +47,9 @@
     "haveAccount": "I get account before",
     "point1": "Pay rent and service charge with peace of mind",
     "point2": "Report wetin spoil, follow am till dem fix am",
-    "point3": "Estate security, visitors and alarm"
+    "point3": "Estate security, visitors and alarm",
+    "eyebrow": "Welcome to Homesika",
+    "language": "Language"
   },
   "auth": {
     "signUpTitle": "Open your account",
