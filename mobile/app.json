@@ -18,7 +18,6 @@
     },
     "android": {
       "package": "com.homesika.app",
-      "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFFFFF"

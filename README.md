@@ -31,10 +31,15 @@ Goldia stack.
 cd web && cp .env.example .env.local && npm install && npm run dev   # http://localhost:5173
 ```
 
-**Mobile:**
+**Mobile** (a development build: your own Homesika app on the emulator or phone, not Expo Go):
 ```bash
-cd mobile && cp .env.example .env && npm install && npx expo start
+cd mobile && cp .env.example .env && npm install
+npm run android        # first time: builds and installs the app (10-15 min); needs Android Studio
+npx expo start --dev-client --offline   # later runs: just start the bundler and open Homesika
 ```
+Rebuild with `npm run android` only after adding a native package or changing `app.json`.
+Android emulator: set `EXPO_PUBLIC_API_URL=http://10.0.2.2:8001` in `mobile/.env` and add
+`10.0.2.2` to `DJANGO_ALLOWED_HOSTS` in `backend/.env`.
 
 **Design tokens** (after editing `packages/design-tokens/tokens.json`):
 ```bash
