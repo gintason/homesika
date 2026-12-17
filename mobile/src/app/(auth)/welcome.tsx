@@ -86,8 +86,7 @@ export default function Welcome() {
         </Animated.View>
 
         <Animated.View entering={rise(6)}>
-          <View className="flex-row items-center justify-center gap-3">
-            <Ionicons name="language-outline" size={18} color={tokens.color.ink[600]} />
+          <View className="flex-row justify-center">
             <View
               className="flex-row rounded-pill border border-surface-line bg-surface-muted p-1"
               accessibilityRole="radiogroup"
