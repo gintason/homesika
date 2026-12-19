@@ -473,7 +473,7 @@ def test_production_refuses_mock_bills(monkeypatch):
     from django.core.exceptions import ImproperlyConfigured
 
     env = {
-        "DJANGO_SECRET_KEY": "x" * 60,
+        "DJANGO_SECRET_KEY": "test-Prod-Key-9f8e7d6c5b4a3210-" + "x" * 30,
         "DATABASE_URL": "sqlite:///:memory:",
         "ENVIRONMENT": "production",
         "PAYMENT_GATEWAYS": "paystack",

@@ -29,6 +29,7 @@ class TenantSerializer(serializers.ModelSerializer):
             "active_lease",
             "created_at",
         )
+        extra_kwargs = {"notes": {"max_length": 2000}}  # bound free text (security audit)
         read_only_fields = ("id", "has_app", "active_lease", "created_at")
 
     def get_has_app(self, obj) -> bool:
@@ -86,6 +87,7 @@ class LeaseSerializer(serializers.ModelSerializer):
             "activate",
             "created_at",
         )
+        extra_kwargs = {"notes": {"max_length": 2000}}  # bound free text (security audit)
         read_only_fields = ("id", "currency", "status", "ended_on", "balance", "created_at")
 
     def __init__(self, *args, **kwargs):

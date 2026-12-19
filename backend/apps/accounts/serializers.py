@@ -108,7 +108,7 @@ class RegisterSerializer(serializers.Serializer):
 
 
 class OTPSerializer(serializers.Serializer):
-    challenge_id = serializers.CharField()
+    challenge_id = serializers.CharField(max_length=64)
     channel = serializers.ChoiceField(choices=OTPChallenge.Channel.choices, required=False)
 
 
@@ -118,7 +118,7 @@ class DeviceSerializer(serializers.Serializer):
 
 
 class VerifySerializer(DeviceSerializer):
-    challenge_id = serializers.CharField()
+    challenge_id = serializers.CharField(max_length=64)
     code = serializers.RegexField(PIN6)
     device_id = serializers.RegexField(r"^[A-Za-z0-9_-]{16,64}$", required=False)
 
@@ -136,11 +136,11 @@ class NewLoginPINSerializer(serializers.Serializer):
 
 
 class PinSetupSerializer(NewLoginPINSerializer, DeviceSerializer):
-    setup_token = serializers.CharField()
+    setup_token = serializers.CharField(max_length=512)
 
 
 class LoginStartSerializer(serializers.Serializer):
-    identifier = serializers.CharField(help_text="Phone number or email")
+    identifier = serializers.CharField(max_length=254, help_text="Phone number or email")
     pin = serializers.RegexField(PIN6)
 
 
@@ -151,7 +151,7 @@ class PinLoginSerializer(serializers.Serializer):
 
 
 class ForgotPinSerializer(serializers.Serializer):
-    identifier = serializers.CharField()
+    identifier = serializers.CharField(max_length=254)
 
 
 class ChangeLoginPINSerializer(NewLoginPINSerializer):
@@ -178,7 +178,7 @@ class TransactionPINSerializer(serializers.Serializer):
 
 
 class LogoutSerializer(serializers.Serializer):
-    refresh = serializers.CharField()
+    refresh = serializers.CharField(max_length=2048)
     device_id = serializers.CharField(max_length=64, required=False)
 
 

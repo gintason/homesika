@@ -243,6 +243,12 @@ services:
       - path: /*
         name: Strict-Transport-Security
         value: max-age=31536000; includeSubDomains
+      # Blocks injected <script> (XSS) and framing. connect-src allows any https/wss origin because the
+      # API host comes from VITE_API_URL at build time. TODO(verify): once the API host is fixed,
+      # replace "https: wss:" with it, e.g. https://homesika-staging-api.onrender.com wss://...
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
     envVars:
       - key: VITE_API_URL
         sync: false                  # e.g. https://homesika-staging-api.onrender.com

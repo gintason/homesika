@@ -18,7 +18,12 @@ class MoneyField(serializers.Field):
         "invalid": _("Enter a valid amount."),
         "negative": _("Amount can't be negative."),
         "zero": _("Amount must be more than zero."),
+        "too_large": _("Amount is too large."),
     }
+    # 1 trillion in major units. Far above any real rent or bill, far below bigint's limit in minor units,
+    # so a huge value is a clean 400 rather than a database overflow (500).
+    MAX_MAJOR = Decimal("1000000000000")
+    MAX_INPUT_LENGTH = 32
 
     def __init__(self, *, allow_zero=True, currency_source="currency", **kwargs):
         self.allow_zero = allow_zero
@@ -38,10 +43,17 @@ class MoneyField(serializers.Field):
         return None if value is None else str(to_major(value, self._currency(getattr(self, "_row", None))))
 
     def to_internal_value(self, data):
+        text = str(data).replace(",", "").strip()
+        if len(text) > self.MAX_INPUT_LENGTH or isinstance(data, bool):
+            self.fail("invalid")
         try:
-            amount = Decimal(str(data).replace(",", "").strip())
+            amount = Decimal(text)
         except (InvalidOperation, ValueError):
             self.fail("invalid")
+        if not amount.is_finite():  # "NaN" / "Infinity" parse as Decimals but are not amounts
+            self.fail("invalid")
+        if amount > self.MAX_MAJOR:
+            self.fail("too_large")
         if amount < 0:
             self.fail("negative")
         if amount == 0 and not self.allow_zero:

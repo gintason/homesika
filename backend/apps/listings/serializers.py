@@ -52,6 +52,8 @@ class ListingSerializer(serializers.ModelSerializer):
             "lead_count",
             "created_at",
         )
+        # Bound free text (security audit).
+        extra_kwargs = {"description": {"max_length": 5000}, "whatsapp_caption": {"max_length": 1000}}
         read_only_fields = (
             "id",
             "ref",

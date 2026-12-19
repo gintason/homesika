@@ -1,3 +1,4 @@
+import hmac
 import json
 import logging
 
@@ -35,7 +36,9 @@ def whatsapp_webhook(request):
         if (
             request.GET.get("hub.mode") == "subscribe"
             and settings.WHATSAPP_VERIFY_TOKEN
-            and request.GET.get("hub.verify_token") == settings.WHATSAPP_VERIFY_TOKEN
+            and hmac.compare_digest(  # constant time, like the POST signature check
+                request.GET.get("hub.verify_token", "").encode(), settings.WHATSAPP_VERIFY_TOKEN.encode()
+            )
         ):
             return HttpResponse(request.GET.get("hub.challenge", ""), content_type="text/plain")
         return HttpResponse(status=403)

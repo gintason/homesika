@@ -58,6 +58,7 @@ class PropertySerializer(serializers.ModelSerializer):
             "created_at",
         )
         read_only_fields = ("id", "unit_count", "occupied_count", "created_at")
+        extra_kwargs = {"notes": {"max_length": 2000}}  # bound free text (security audit)
 
     def validate_name(self, value):
         org = self.context["org"]

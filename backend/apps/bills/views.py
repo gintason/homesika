@@ -9,7 +9,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import generics, permissions, serializers, status
 from rest_framework.response import Response
-from rest_framework.throttling import UserRateThrottle
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 
 from apps.core.idempotency import idempotent
@@ -41,6 +41,7 @@ class CatalogueView(generics.ListAPIView):
     """Billers and plans. ?category=airtime|data|cable_tv|electricity"""
 
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [AnonRateThrottle, UserRateThrottle]
     serializer_class = BillerSerializer
     pagination_class = None
 
@@ -145,11 +146,17 @@ class ReceiptView(APIView):
         return resp
 
 
+class PublicStatusThrottle(AnonRateThrottle):
+    scope = "bills"
+
+
 class PublicStatusView(APIView):
     """For the page the gateway returns to (no login): status only, never the token."""
 
     permission_classes = [permissions.AllowAny]
     authentication_classes: list = []
+    # Each call may query the provider (_refresh), so keep it on the public-route budget.
+    throttle_classes = [PublicStatusThrottle]
 
     @extend_schema(
         responses=inline_serializer(

@@ -30,6 +30,15 @@ STORAGES["staticfiles"] = {"BACKEND": "whitenoise.storage.CompressedManifestStat
 
 ENVIRONMENT = env("ENVIRONMENT", default="production")
 
+# A guessable SECRET_KEY lets anyone forge signed values (password-reset links, sessions).
+# Refuse the .env.example placeholder or anything short on every deployed environment.
+# 32 chars, not Django's 50: Render's generateValue may be a 44-char base64 string. TODO(verify)
+_secret = SECRET_KEY  # noqa: F405
+if len(_secret) < 32 or "change-me" in _secret or len(set(_secret)) < 5:
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY is missing, a placeholder or too short (need 32+ random chars)."
+    )
+
 # The mock gateway moves no money: it must never be enabled in production.
 if ENVIRONMENT == "production" and "mock" in PAYMENT_GATEWAYS:  # noqa: F405
     raise ImproperlyConfigured("PAYMENT_GATEWAYS must not include 'mock' in production.")

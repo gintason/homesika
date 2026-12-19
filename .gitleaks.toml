@@ -1,0 +1,15 @@
+# gitleaks config: default rules plus reviewed false positives (see docs/SECURITY_AUDIT.md).
+# Run: gitleaks git . --redact   (history)   and   gitleaks dir . --redact   (working tree)
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test fixtures, labelled CI-only dummies and env-var names in render.yaml"
+paths = [
+  '''(^|/)tests/''',
+  '''\.test\.tsx?$''',
+]
+regexes = [
+  '''^[A-Z0-9_]+$''',                                   # an env var NAME (render.yaml "key: S3_SECRET_ACCESS_KEY")
+  '''Y2ktb25seS1rZXktbm90LWEtc2VjcmV0LTMyYnl0ZXM=''',   # base64 "ci-only-key-not-a-secret-32bytes"
+]
