@@ -36,20 +36,20 @@ beforeEach(() => {
 describe("Find a place", () => {
   it("lists published listings and searches with filters", async () => {
     const calls = mockFetch((c) => (c.url.includes("/api/v1/listings/") ? json(200, [listing]) : undefined));
-    renderWithClient(<FindPlace />);
+    await renderWithClient(<FindPlace />);
     expect(await screen.findByText("Flat 4D, Palm Court")).toBeTruthy();
     expect(screen.getByText("₦4,500,000.00")).toBeTruthy();
     expect(calls[0]!.url).toBe("http://localhost:8001/api/v1/listings/");
     expect(calls[0]!.headers.Authorization).toBeUndefined(); // public endpoint
 
-    fireEvent.changeText(screen.getByLabelText("Area"), "Lekki");
-    fireEvent.changeText(screen.getByLabelText("Highest rent"), "5,000,000");
-    fireEvent.press(screen.getByRole("radio", { name: "Bedrooms: 3" }));
-    fireEvent.press(screen.getByRole("button", { name: "Search" }));
+    await fireEvent.changeText(screen.getByLabelText("Area"), "Lekki");
+    await fireEvent.changeText(screen.getByLabelText("Highest rent"), "5,000,000");
+    await fireEvent.press(screen.getByRole("radio", { name: "Bedrooms: 3" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Search" }));
     await waitFor(() => expect(calls).toHaveLength(2));
     expect(calls[1]!.url).toBe("http://localhost:8001/api/v1/listings/?area=Lekki&max_rent=5000000.00&bedrooms=3");
 
-    fireEvent.press(await screen.findByRole("button", { name: /Flat 4D, Palm Court/ }));
+    await fireEvent.press(await screen.findByRole("button", { name: /Flat 4D, Palm Court/ }));
     expect(router.push).toHaveBeenCalledWith({ pathname: "/find/[ref]", params: { ref: "LST-PALM4D" } });
   });
 
@@ -68,21 +68,21 @@ describe("Find a place", () => {
       }
       return undefined;
     });
-    renderWithClient(<ListingDetail />);
+    await renderWithClient(<ListingDetail />);
     expect(await screen.findByText("Parking")).toBeTruthy();
     expect(screen.getByLabelText("Living room")).toBeTruthy();
     expect(screen.getByLabelText("Your name").props.value).toBe("Ada Obi");
 
-    fireEvent.press(screen.getByRole("radio", { name: "18 Oct 2026, 14:00" }));
-    fireEvent.press(screen.getByRole("button", { name: "Book viewing" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "18 Oct 2026, 14:00" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Book viewing" }));
     expect(await screen.findByText("That viewing time has just been taken. Please pick another.")).toBeTruthy();
     const firstBook = calls.find((c) => c.url.endsWith("/book/"))!;
     expect(firstBook.body).toEqual({ name: "Ada Obi", phone_number: "+2348012345678", slot: slots[0]!.id });
     // The listing is reloaded so only open times show, and the taken one is unselected.
     await waitFor(() => expect(calls.filter((c) => c.url === detailUrl).length).toBe(2));
 
-    fireEvent.press(await screen.findByRole("radio", { name: "19 Oct 2026, 10:00" }));
-    fireEvent.press(screen.getByRole("button", { name: "Book viewing" }));
+    await fireEvent.press(await screen.findByRole("radio", { name: "19 Oct 2026, 10:00" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Book viewing" }));
     expect(await screen.findByText("Your viewing is booked for 19 Oct 2026, 10:00.")).toBeTruthy();
     expect(calls.filter((c) => c.url.endsWith("/book/")).map((c) => (c.body as { slot: string }).slot)).toEqual([slots[0]!.id, slots[1]!.id]);
   });
@@ -94,11 +94,11 @@ describe("Find a place", () => {
       if (c.url.endsWith("/enquire/")) return json(201, { status: "received" });
       return undefined;
     });
-    renderWithClient(<ListingDetail />);
+    await renderWithClient(<ListingDetail />);
     expect(await screen.findByText(/No viewing times are open right now/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Book viewing" })).toBeNull();
-    fireEvent.changeText(screen.getByLabelText("Your question"), "Is there parking for two cars?");
-    fireEvent.press(screen.getByRole("button", { name: "Ask about it" }));
+    await fireEvent.changeText(screen.getByLabelText("Your question"), "Is there parking for two cars?");
+    await fireEvent.press(screen.getByRole("button", { name: "Ask about it" }));
     expect(await screen.findByText("Sent. The landlord can now reach you on +234 801 234 5678.")).toBeTruthy();
     expect(calls.find((c) => c.url.endsWith("/enquire/"))!.body).toEqual({
       name: "Ada Obi",

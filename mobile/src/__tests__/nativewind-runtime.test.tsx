@@ -30,12 +30,12 @@ beforeEach(() => {
 afterEach(() => log.mockRestore());
 const upgradeWarnings = () => log.mock.calls.filter((c) => String(c[0]).includes("upgrade warning"));
 
-it("applies the compiled styles (the harness is live)", () => {
-  render(<Button title="Pay" onPress={() => {}} />);
+it("applies the compiled styles (the harness is live)", async () => {
+  await render(<Button title="Pay" onPress={() => {}} />);
   expect(screen.getByRole("button", { name: "Pay" })).toHaveStyle({ backgroundColor: expect.any(String), borderRadius: 14 });
 });
 
-it("lets a Button change variant, disabled and loading without upgrading", () => {
+it("lets a Button change variant, disabled and loading without upgrading", async () => {
   let set: { v: (x: ButtonVariant) => void; d: (x: boolean) => void; l: (x: boolean) => void } | undefined;
   function Harness() {
     const [v, setV] = useState<ButtonVariant>("ghost");
@@ -44,20 +44,20 @@ it("lets a Button change variant, disabled and loading without upgrading", () =>
     set = { v: setV, d: setD, l: setL };
     return <Button title="X" variant={v} disabled={d} loading={l} onPress={() => {}} />;
   }
-  render(<Harness />);
-  for (const v of ["primary", "secondary", "destructive", "ghost", "primary"] as const) act(() => set!.v(v));
-  act(() => set!.d(true));
-  act(() => set!.d(false));
-  act(() => set!.l(true));
-  act(() => set!.l(false));
+  await render(<Harness />);
+  for (const v of ["primary", "secondary", "destructive", "ghost", "primary"] as const) await act(() => set!.v(v));
+  await act(() => set!.d(true));
+  await act(() => set!.d(false));
+  await act(() => set!.l(true));
+  await act(() => set!.l(false));
   expect(upgradeWarnings()).toEqual([]);
 });
 
 it("switches the welcome language without upgrading", async () => {
-  render(<Welcome />);
-  fireEvent.press(screen.getByRole("radio", { name: "Pidgin" }));
+  await render(<Welcome />);
+  await fireEvent.press(screen.getByRole("radio", { name: "Pidgin" }));
   await waitFor(() => expect(useSession.getState().language).toBe("pcm"));
-  fireEvent.press(screen.getByRole("radio", { name: "English" }));
+  await fireEvent.press(screen.getByRole("radio", { name: "English" }));
   await waitFor(() => expect(useSession.getState().language).toBe("en"));
   expect(upgradeWarnings()).toEqual([]);
 });

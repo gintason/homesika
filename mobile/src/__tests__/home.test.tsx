@@ -19,23 +19,23 @@ const routes =
   };
 
 describe("Home: my rent", () => {
-  it("shows skeletons while loading", () => {
+  it("shows skeletons while loading", async () => {
     globalThis.fetch = jest.fn(() => new Promise(() => {})) as unknown as typeof fetch; // never resolves
-    renderWithClient(<Home />);
+    await renderWithClient(<Home />);
     expect(screen.getAllByTestId("skeleton").length).toBeGreaterThan(0);
     expect(screen.getByText("Hello, Ada")).toBeTruthy();
   });
 
   it("explains how to get linked when the landlord hasn't added this number", async () => {
     mockFetch(routes([], page([])));
-    renderWithClient(<Home />);
+    await renderWithClient(<Home />);
     expect(await screen.findByText("Nothing to show yet")).toBeTruthy();
     expect(screen.getByText(/Ask your landlord to add your number \+234 801 234 5678/)).toBeTruthy();
   });
 
   it("shows 'all paid up' when there's a lease but nothing owed", async () => {
     mockFetch(routes([lease], page([])));
-    renderWithClient(<Home />);
+    await renderWithClient(<Home />);
     expect(await screen.findByText("You're all paid up")).toBeTruthy();
     expect(screen.getByText("Palm Court · Flat 2")).toBeTruthy();
   });
@@ -43,11 +43,11 @@ describe("Home: my rent", () => {
   it("shows an error with a retry that recovers", async () => {
     let fail = true;
     mockFetch((c) => (fail ? json(500, { error: { code: "server_error", message: "Boom" } }) : routes([lease], page([]))(c)));
-    renderWithClient(<Home />);
+    await renderWithClient(<Home />);
     const retry = await screen.findByRole("button", { name: "Try again" });
     expect(screen.getByText(/We couldn't load this/)).toBeTruthy();
     fail = false;
-    fireEvent.press(retry);
+    await fireEvent.press(retry);
     expect(await screen.findByText("You're all paid up")).toBeTruthy();
   });
 
@@ -61,7 +61,7 @@ describe("Home: my rent", () => {
         ]),
       ),
     );
-    renderWithClient(<Home />);
+    await renderWithClient(<Home />);
     // Exact kobo sum, shown in the summary card and the landlord card.
     expect(await screen.findAllByText("₦850,000.50")).toHaveLength(2);
     expect(screen.getByTestId("overdue-highlight")).toBeTruthy();
@@ -75,7 +75,7 @@ describe("Home: my rent", () => {
   it("keeps showing loaded data when a refresh fails (offline)", async () => {
     let fail = false;
     mockFetch((c) => (fail ? Promise.reject(new TypeError("Network request failed")) : routes([lease], page([charge()]))(c)));
-    const { client } = renderWithClient(<Home />);
+    const { client } = await renderWithClient(<Home />);
     expect(await screen.findByRole("button", { name: "Pay ₦1,500,000.00" })).toBeTruthy();
     fail = true;
     await client.refetchQueries();
@@ -92,19 +92,19 @@ describe("Home: my rent", () => {
 describe("Home: shortcuts", () => {
   it("offers a repair shortcut only when there is an active home, and each tile navigates", async () => {
     mockFetch(routes([lease], page([])));
-    renderWithClient(<Home />);
+    await renderWithClient(<Home />);
     await screen.findByText("You're all paid up");
-    fireEvent.press(screen.getByRole("button", { name: "Fix a problem" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Fix a problem" }));
     expect(router.push).toHaveBeenCalledWith("/repairs/new");
-    fireEvent.press(screen.getByRole("button", { name: "My bills" }));
+    await fireEvent.press(screen.getByRole("button", { name: "My bills" }));
     expect(router.push).toHaveBeenCalledWith("/charges");
-    fireEvent.press(screen.getByRole("button", { name: "Estate & gate" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Estate & gate" }));
     expect(router.push).toHaveBeenCalledWith("/estate");
   });
 
   it("hides the repair shortcut without a home", async () => {
     mockFetch(routes([], page([])));
-    renderWithClient(<Home />);
+    await renderWithClient(<Home />);
     await screen.findByText("Nothing to show yet");
     expect(screen.queryByRole("button", { name: "Fix a problem" })).toBeNull();
     expect(screen.getByRole("button", { name: "Airtime & data" })).toBeTruthy();

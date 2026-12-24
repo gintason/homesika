@@ -1,5 +1,5 @@
 import { forwardRef, useState } from "react";
-import { TextInput, View, type TextInputProps } from "react-native";
+import { TextInput, View, type TextInputInstance, type TextInputProps } from "react-native";
 
 import tokens from "@/theme/tokens";
 
@@ -14,7 +14,7 @@ export type TextFieldProps = TextInputProps & {
 };
 
 /** Labelled input with hint and error. Border ink.400 (3:1), focus primary.500, error danger.500. */
-export const TextField = forwardRef<TextInput, TextFieldProps>(function TextField(
+export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function TextField(
   { label, hint, error, prefix, onFocus, onBlur, ...rest },
   ref,
 ) {

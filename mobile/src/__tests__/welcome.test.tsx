@@ -11,10 +11,10 @@ afterEach(async () => {
 
 describe("Welcome", () => {
   it("switches between English and Pidgin", async () => {
-    render(<Welcome />);
+    await render(<Welcome />);
     const pidgin = screen.getByRole("radio", { name: "Pidgin" });
     expect(pidgin.props.accessibilityState).toMatchObject({ selected: false });
-    fireEvent.press(pidgin);
+    await fireEvent.press(pidgin);
     await waitFor(() => expect(useSession.getState().language).toBe("pcm"));
     expect(screen.getByRole("radio", { name: "Pidgin" }).props.accessibilityState).toMatchObject({ selected: true });
   });

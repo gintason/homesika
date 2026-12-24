@@ -35,10 +35,16 @@ There were no Critical findings: no leaked secrets, no auth bypass, no IDOR and 
 - Proof: pip-audit reported 11 advisories fixed in 5.2.19 or 5.2.20 (admin, `contrib`, middleware and template filters).
 - Fix: `Django==5.2.20`, a patch release on the same 5.2 LTS line. `makemigrations --check` shows no changes; the full suite passes.
 
-**H4. Pillow 12.3.0 has 42 known advisories.** Not applied; needs your approval.
+**H4. Pillow 12.3.0 had 42 known advisories.** Fixed (approved 2026-12-24).
 - Where: `backend/requirements/base.txt:29`.
 - Proof: pip-audit. The only fixed version is 13.0.0, a major release. Pillow handles uploaded repair, listing and ID photos, so this matters.
-- Recommendation: upgrade to `pillow==13.0.0` and run the image-upload tests and a manual upload on staging. It was not applied because you asked me to confirm major-version upgrades first.
+- Fix: `pillow==13.0.0`. The code uses only core calls (`open`, `verify`, `ImageOps.exif_transpose`, `convert`, `thumbnail`, `save`).
+- Verified:
+  - The full backend suite passes with Pillow deprecation warnings turned into errors.
+  - A direct smoke test of `clean_photo`: JPEG, RGBA PNG, palette PNG, WebP and an EXIF-rotated phone photo are all resized, rotated upright and stripped of EXIF. GIFs and non-images are still rejected.
+  - The AI review image block and reportlab's `ImageReader` both work.
+  - A `cp313 manylinux` wheel exists for the Docker image's Python 3.13.
+- Still open: one advisory has no fixed release yet (CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9). It is in `ImageMath` integer division, which Homesika never calls, so it isn't reachable. Re-run pip-audit when Pillow 13.0.1 ships.
 
 **H5. Web dashboard had a critical (Vite) and a high (react-router) advisory.** Fixed.
 - Where: `web/package.json`.
@@ -72,11 +78,23 @@ There were no Critical findings: no leaked secrets, no auth bypass, no IDOR and 
   - `connect-src` allows any `https:`/`wss:` host because the API host comes from `VITE_API_URL` at build time. TODO(verify): narrow it to the real API host once that is fixed.
 - Verified by serving `web/dist` with this exact header in Chromium: the app rendered with 0 CSP violations.
 
-**M4. Mobile has 3 high advisories that need Expo SDK 58.** Not applied; needs your approval.
-- `expo-router` (via `query-string` / `decode-uri-component`): the fix is only in `expo-router@58`, which means moving the whole app to Expo SDK 58. That is a major upgrade, and your development build would need rebuilding.
-- Applied instead: non-major transitive fixes. `@expo/cli 57.0.31 → 57.0.35` (a dev-server tool), `cross-spawn`, `node-forge`, `ws`, `semver`, `terser`, `uuid` and `xcode`. The critical (`cross-spawn`) is gone.
-- `expo` stays at 57.0.30, and every native module still matches Expo's bundled versions, so your installed dev build keeps working.
-- The remaining 32 moderates are in Jest/test tooling and the Expo CLI dependency tree (they don't ship in the app), and their fixes are also major.
+**M4. Mobile had 3 high advisories that needed Expo SDK 58.** Fixed (approved 2026-12-24).
+- `expo-router` (via `query-string` / `decode-uri-component`): the fix is only in `expo-router@58`. The app is now on **Expo SDK 58** (`expo 58.1.5`, `expo-router 58.1.2`, React Native 0.88.2, React 19.3).
+  - Every Expo-managed package is at the version in SDK 58's own `bundledNativeModules.json`, and a check confirms 0 mismatches.
+  - That includes react-native-gesture-handler 3 (a major version). The app doesn't import it directly; it comes in only through expo-router and screens.
+- Code changes the upgrade needed:
+  - Text-input refs use RN 0.88's `TextInputInstance` type (`OtpInput.tsx`, `TextField.tsx`).
+  - The tab icon accepts RN's `ColorValue`.
+  - `usePayStatus.checkAgain` starts the poll without returning it; nothing used the returned promise.
+- Test tooling:
+  - `@testing-library/react-native` 13 → 14 (required by expo-router 58). Its `render`/`fireEvent`/`act` are now async.
+  - `react-test-renderer` was replaced by `test-renderer`.
+  - Jest now uses Reanimated 4.7's own resolver (`react-native-reanimated/jest/resolver`).
+  - The official codemod's registry host is blocked in the build sandbox, so an equivalent TypeScript-AST transform added the `await`s (361 edits).
+- Remaining:
+  - 4 high advisories in `jsdom`/`parse5`, pulled in by `jest-expo`'s optional jsdom test environment (pinned by jest-expo; our Jest preset doesn't load it). This is dev-only and never in the app.
+  - 20 moderates in Jest tooling and the Expo CLI tree, also dev-only.
+- **You must rebuild the development build** (`cd mobile && npm run android`): the SDK 57 build on your emulator won't load an SDK 58 bundle.
 
 **M5. Bills daily spend limit is checked without a lock.** Recommendation.
 - Where: `backend/apps/bills/services.py:152` and `:204`.
@@ -170,14 +188,20 @@ There were no Critical findings: no leaked secrets, no auth bypass, no IDOR and 
 
 ## Awaiting your decision
 
-1. Pillow 12.3.0 → 13.0.0 (major; 42 advisories).
-2. Expo SDK 57 → 58 (major; clears the 3 remaining mobile highs; you would need to rebuild the dev build).
-3. Whether to implement M5 (bills limit lock), L3 (WebSocket re-check), L4 (HttpOnly refresh cookie), L5 (separate DB role) and L6 (admin throttle).
+- Whether to implement M5 (bills limit lock), L3 (WebSocket re-check), L4 (HttpOnly refresh cookie), L5 (separate DB role) and L6 (admin throttle).
+
+(Pillow 13 and Expo SDK 58 were approved and applied on 2026-12-24: see H4 and M4.)
 
 ## Tests run for this audit
 
-- Backend: full pytest suite passes, 347 passed, including 20 new cases in `apps/core/tests/test_security_hardening.py`. `ruff check` and `ruff format --check` are clean, and `makemigrations --check` shows no changes.
+- Backend: full pytest suite, 347 passed, on Django 5.2.20 and Pillow 13.0.0, including 20 new cases in `apps/core/tests/test_security_hardening.py`. `ruff check` and `ruff format --check` are clean, and `makemigrations --check` shows no changes. A Pillow smoke test was also run (see H4).
 - Web: typecheck, lint and build pass; vitest 125/125. It passed in 7 of 8 runs; the single failure was the first run right after the dependency install and did not recur.
-- Mobile: `tsc` passes, jest 138/138, and an Android bundle exports.
+- Mobile (SDK 58):
+  - `tsc` and lint are clean; jest 138/138 with no console errors or warnings.
+  - The Android JS bundle exports.
+  - `expo config` resolves every plugin, and `expo prebuild --platform android` generates the native project (New Architecture and Hermes on).
 - CSP: the built web app loaded in Chromium with the new header and showed 0 violations.
-- Not tested: a real deploy to Render (whether the headers are actually served, and the length of `generateValue`), and the app on a device after the mobile lockfile changes. Those changes touch no native modules.
+- Not tested:
+  - A real deploy to Render: whether the headers are actually served, and the length of `generateValue`.
+  - A Gradle/Xcode native build: there's no Android SDK or Xcode in the build sandbox.
+  - Running the SDK 58 app on a device or emulator.

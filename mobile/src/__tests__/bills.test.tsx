@@ -138,15 +138,15 @@ beforeEach(async () => {
   });
 });
 
-function renderForm(category: string) {
+async function renderForm(category: string) {
   jest.mocked(useLocalSearchParams).mockReturnValue({ category });
-  return renderWithClient(<BillForm />);
+  return await renderWithClient(<BillForm />);
 }
 
 describe("bills: catalogue and forms", () => {
   it("loads the public catalogue, lets me pick a data plan, and pays the plan price (no amount sent)", async () => {
     const calls = mockFetch((c) => catalogue(c) ?? (c.url.endsWith("/api/v1/bills/orders/") ? json(201, order({ category: "data", total: "1000.00", amount: "1000.00" })) : undefined));
-    renderForm("data");
+    await renderForm("data");
 
     expect(await screen.findByRole("radio", { name: "MTN data" })).toBeTruthy();
     const get = calls.find((c) => c.url.includes("/bills/catalogue/"))!;
@@ -155,19 +155,19 @@ describe("bills: catalogue and forms", () => {
     expect(screen.getByDisplayValue("8012345678")).toBeTruthy(); // my number, prefilled
 
     // Two networks: nothing chosen until I pick one; then its plans show with price and validity.
-    fireEvent.press(screen.getByRole("radio", { name: "MTN data" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "MTN data" }));
     expect(screen.getAllByText("Lasts 30 days")).toHaveLength(2);
-    fireEvent.press(screen.getByRole("radio", { name: "5GB, ₦4,000.00, Lasts 30 days" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "5GB, ₦4,000.00, Lasts 30 days" }));
     expect(screen.getByRole("radio", { name: "5GB, ₦4,000.00, Lasts 30 days", selected: true })).toBeTruthy();
-    fireEvent.press(screen.getByRole("radio", { name: "1GB, ₦1,000.00, Lasts 30 days" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "1GB, ₦1,000.00, Lasts 30 days" }));
 
-    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("Check and pay")).toBeTruthy();
     expect(screen.getByText("MTN data · 1GB")).toBeTruthy();
     expect(screen.getByText("+234 801 234 5678")).toBeTruthy();
     expect(screen.getByText(/no wallet or balance/)).toBeTruthy();
 
-    fireEvent.press(screen.getByRole("button", { name: "Pay ₦1,000.00" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Pay ₦1,000.00" }));
     await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenCalled());
     const post = calls.find((c) => c.method === "POST")!;
     expect(post.body).toEqual({ biller: "b-mtn-d", plan: "p-1gb", customer_id: "+2348012345678" });
@@ -186,31 +186,31 @@ describe("bills: catalogue and forms", () => {
       }
       return catalogue(c);
     });
-    renderForm("electricity");
+    await renderForm("electricity");
 
     expect(await screen.findByDisplayValue("45012345678")).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Ikeja Electric (IKEDC)", selected: true })).toBeTruthy(); // "Ikeja Electric" matched
     expect(screen.getByRole("radio", { name: "Prepaid", selected: true })).toBeTruthy();
     expect(screen.getByText(/Your meter at Palm Court · Flat 2/)).toBeTruthy();
 
-    fireEvent.press(screen.getByRole("button", { name: "Check meter number" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Check meter number" }));
     expect(await screen.findByText(/Name: ADA OBI/)).toBeTruthy();
     expect(screen.getByText(/Address: 12 Allen Avenue/)).toBeTruthy();
     const verify = calls.find((c) => c.url.endsWith("/bills/verify/"))!;
     expect(verify.body).toEqual({ biller: "b-ikeja", customer_id: "45012345678", plan: "ike-pre" });
     expect(verify.headers.Authorization).toBe("Bearer access-1");
 
-    fireEvent.changeText(screen.getByLabelText("Amount"), "5000");
-    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    await fireEvent.changeText(screen.getByLabelText("Amount"), "5000");
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("Check and pay")).toBeTruthy();
     expect(screen.getByText("ADA OBI")).toBeTruthy();
     expect(screen.getByText("Ikeja Electric (IKEDC) · Prepaid")).toBeTruthy();
 
-    fireEvent.press(screen.getByRole("button", { name: "Pay ₦5,000.00" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Pay ₦5,000.00" }));
     expect(await screen.findByText(/No internet connection/)).toBeTruthy();
     expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByRole("button", { name: "Pay ₦5,000.00" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Pay ₦5,000.00" }));
     await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith("https://checkout.paystack.com/bill1", expect.any(Object)));
     const orderPosts = calls.filter((c) => c.url.endsWith("/bills/orders/"));
     expect(orderPosts).toHaveLength(2);
@@ -234,22 +234,22 @@ describe("bills: catalogue and forms", () => {
       if (c.url.endsWith("/bills/orders/")) return json(201, order());
       return catalogue(c);
     });
-    renderForm("electricity");
-    fireEvent.changeText(await screen.findByDisplayValue("45012345678"), "99998888777");
-    fireEvent.changeText(screen.getByLabelText("Amount"), "2000");
-    fireEvent.press(screen.getByRole("button", { name: "Continue" })); // verifies, then reviews
+    await renderForm("electricity");
+    await fireEvent.changeText(await screen.findByDisplayValue("45012345678"), "99998888777");
+    await fireEvent.changeText(screen.getByLabelText("Amount"), "2000");
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" })); // verifies, then reviews
     expect(await screen.findByText("MAMA T")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Pay ₦2,000.00" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Pay ₦2,000.00" }));
     await waitFor(() => expect(calls.some((c) => c.url.endsWith("/bills/orders/"))).toBe(true));
     expect(calls.find((c) => c.url.endsWith("/bills/orders/"))!.body).not.toHaveProperty("unit");
   });
 
   it("lets me choose the DisCo when my unit's DisCo doesn't match one", async () => {
     mockFetch((c) => (c.url.includes("/me/leases/") ? json(200, [{ ...myLease, disco: "Mars Power" }]) : catalogue(c)));
-    renderForm("electricity");
+    await renderForm("electricity");
     expect(await screen.findByText(/couldn't tell which electricity company/)).toBeTruthy();
     expect(screen.queryByRole("radio", { selected: true, name: /Electric/ })).toBeNull();
-    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByText("Choose your electricity company.")).toBeTruthy();
   });
 
@@ -259,35 +259,35 @@ describe("bills: catalogue and forms", () => {
         ? json(400, { error: { code: "customer_not_found", message: "We couldn't find that meter or smartcard number.", details: {} } })
         : catalogue(c),
     );
-    renderForm("cable_tv");
-    fireEvent.changeText(await screen.findByLabelText("Smartcard / IUC number"), "7012345678");
-    fireEvent.press(screen.getByRole("button", { name: "Check smartcard number" }));
+    await renderForm("cable_tv");
+    await fireEvent.changeText(await screen.findByLabelText("Smartcard / IUC number"), "7012345678");
+    await fireEvent.press(screen.getByRole("button", { name: "Check smartcard number" }));
     expect(await screen.findByText("We couldn't find that meter or smartcard number. Check it and try again.")).toBeTruthy();
-    fireEvent.press(screen.getByRole("radio", { name: /Compact/ }));
-    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    await fireEvent.press(screen.getByRole("radio", { name: /Compact/ }));
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() => expect(screen.queryByText("Check and pay")).toBeNull());
   });
 
   it("airtime: whole naira only, within the network's min/max, with quick amounts", async () => {
     const calls = mockFetch((c) => catalogue(c) ?? (c.url.endsWith("/bills/orders/") ? json(201, order({ total: "500.00" })) : undefined));
-    renderForm("airtime");
-    fireEvent.press(await screen.findByRole("radio", { name: "Glo airtime" }));
+    await renderForm("airtime");
+    await fireEvent.press(await screen.findByRole("radio", { name: "Glo airtime" }));
     const amount = screen.getByLabelText("Amount");
 
-    fireEvent.changeText(amount, "150.50");
+    await fireEvent.changeText(amount, "150.50");
     expect(screen.getByText("Enter a whole naira amount (no kobo).")).toBeTruthy();
-    fireEvent.changeText(amount, "50");
+    await fireEvent.changeText(amount, "50");
     expect(screen.getByText("The minimum is ₦100.00.")).toBeTruthy();
-    fireEvent.changeText(amount, "60000");
+    await fireEvent.changeText(amount, "60000");
     expect(screen.getByText("The maximum is ₦50,000.00.")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     expect(screen.queryByText("Check and pay")).toBeNull();
 
     for (const chip of ["₦100", "₦200", "₦500", "₦1,000"]) expect(screen.getByRole("radio", { name: chip })).toBeTruthy();
-    fireEvent.press(screen.getByRole("radio", { name: "₦500" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "₦500" }));
     expect(screen.getByDisplayValue("500")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.press(await screen.findByRole("button", { name: "Pay ₦500.00" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Pay ₦500.00" }));
     await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenCalled());
     expect(calls.find((c) => c.method === "POST")!.body).toEqual({ biller: "b-glo-a", customer_id: "+2348012345678", amount: "500.00" });
   });
@@ -296,15 +296,15 @@ describe("bills: catalogue and forms", () => {
     const calls = mockFetch(
       (c) => catalogue(c) ?? (c.url.endsWith("/bills/orders/") ? json(201, order({ amount: "500.00", fee: "100.00", total: "600.00" })) : undefined),
     );
-    renderForm("airtime");
-    fireEvent.press(await screen.findByRole("radio", { name: "MTN airtime" }));
-    fireEvent.changeText(screen.getByLabelText("Amount"), "500");
-    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.press(await screen.findByRole("button", { name: "Pay ₦500.00" }));
+    await renderForm("airtime");
+    await fireEvent.press(await screen.findByRole("radio", { name: "MTN airtime" }));
+    await fireEvent.changeText(screen.getByLabelText("Amount"), "500");
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Pay ₦500.00" }));
     expect(await screen.findByRole("button", { name: "Pay ₦600.00" })).toBeTruthy();
     expect(screen.getByText(/A service fee of ₦100.00 applies, so you'll pay ₦600.00/)).toBeTruthy();
     expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByRole("button", { name: "Pay ₦600.00" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Pay ₦600.00" }));
     await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenCalledTimes(1));
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(1); // the same order, not a new one
   });
@@ -316,14 +316,14 @@ describe("bills: catalogue and forms", () => {
         return json(201, order({ category: "cable_tv", amount: "15700.00", fee: "100.00", total: "15800.00" }));
       return catalogue(c);
     });
-    renderForm("cable_tv");
-    fireEvent.changeText(await screen.findByLabelText("Smartcard / IUC number"), "7012345678");
-    fireEvent.press(screen.getByRole("button", { name: "Check smartcard number" }));
+    await renderForm("cable_tv");
+    await fireEvent.changeText(await screen.findByLabelText("Smartcard / IUC number"), "7012345678");
+    await fireEvent.press(screen.getByRole("button", { name: "Check smartcard number" }));
     expect(await screen.findByText(/ADA OBI/)).toBeTruthy();
-    fireEvent.press(screen.getByRole("radio", { name: /Compact/ }));
-    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    await fireEvent.press(screen.getByRole("radio", { name: /Compact/ }));
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("₦100.00")).toBeTruthy(); // the fee row, before any order exists
-    fireEvent.press(screen.getByRole("button", { name: "Pay ₦15,800.00" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Pay ₦15,800.00" }));
     await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenCalledTimes(1)); // no second ask
     expect(screen.queryByText(/A service fee of/)).toBeNull();
     expect(calls.filter((c) => c.method === "POST" && c.url.endsWith("/bills/orders/"))).toHaveLength(1);
@@ -337,14 +337,14 @@ describe("bills: catalogue and forms", () => {
         return json(201, order({ category: "cable_tv", amount: "15700.00", fee: "0.00", fee_waived: "100.00", total: "15700.00" }));
       return catalogue(c);
     });
-    renderForm("cable_tv");
-    fireEvent.changeText(await screen.findByLabelText("Smartcard / IUC number"), "7012345678");
-    fireEvent.press(screen.getByRole("button", { name: "Check smartcard number" }));
+    await renderForm("cable_tv");
+    await fireEvent.changeText(await screen.findByLabelText("Smartcard / IUC number"), "7012345678");
+    await fireEvent.press(screen.getByRole("button", { name: "Check smartcard number" }));
     expect(await screen.findByText(/ADA OBI/)).toBeTruthy();
-    fireEvent.press(screen.getByRole("radio", { name: /Compact/ }));
-    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    await fireEvent.press(screen.getByRole("radio", { name: /Compact/ }));
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("Free (invite reward)")).toBeTruthy();
-    fireEvent.press(await screen.findByRole("button", { name: "Pay ₦15,700.00" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Pay ₦15,700.00" }));
     await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenCalledTimes(1));
     expect(calls.filter((c) => c.method === "POST" && c.url.endsWith("/bills/orders/"))).toHaveLength(1);
   });
@@ -357,13 +357,13 @@ describe("bills: catalogue and forms", () => {
         return json(201, order({ category: "cable_tv", amount: "15700.00", fee: "100.00", total: "15800.00" }));
       return catalogue(c);
     });
-    renderForm("cable_tv");
-    fireEvent.changeText(await screen.findByLabelText("Smartcard / IUC number"), "7012345678");
-    fireEvent.press(screen.getByRole("button", { name: "Check smartcard number" }));
+    await renderForm("cable_tv");
+    await fireEvent.changeText(await screen.findByLabelText("Smartcard / IUC number"), "7012345678");
+    await fireEvent.press(screen.getByRole("button", { name: "Check smartcard number" }));
     expect(await screen.findByText(/ADA OBI/)).toBeTruthy();
-    fireEvent.press(screen.getByRole("radio", { name: /Compact/ }));
-    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.press(await screen.findByRole("button", { name: "Pay ₦15,700.00" }));
+    await fireEvent.press(screen.getByRole("radio", { name: /Compact/ }));
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Pay ₦15,700.00" }));
     expect(await screen.findByRole("button", { name: "Pay ₦15,800.00" })).toBeTruthy();
     expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
   });
@@ -374,19 +374,19 @@ describe("bills: catalogue and forms", () => {
         catalogue(c) ??
         (c.url.endsWith("/bills/orders/") ? json(409, { error: { code: "bills_daily_limit", message: "limit", details: {} } }) : undefined),
     );
-    renderForm("airtime");
-    fireEvent.press(await screen.findByRole("radio", { name: "MTN airtime" }));
-    fireEvent.press(screen.getByRole("radio", { name: "₦1,000" }));
-    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.press(await screen.findByRole("button", { name: "Pay ₦1,000.00" }));
+    await renderForm("airtime");
+    await fireEvent.press(await screen.findByRole("radio", { name: "MTN airtime" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "₦1,000" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Pay ₦1,000.00" }));
     expect(await screen.findByText(/today's limit for bill payments/)).toBeTruthy();
   });
 });
 
 describe("bills: order status", () => {
-  function renderOrder(id = "o1") {
+  async function renderOrder(id = "o1") {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id });
-    return renderWithClient(<BillOrderScreen />);
+    return await renderWithClient(<BillOrderScreen />);
   }
 
   it("polls with backoff until delivered, then shows the big token with copy, units and receipt", async () => {
@@ -401,7 +401,7 @@ describe("bills: order status", () => {
         c.url.endsWith("/api/v1/bills/orders/o1/") ? json(200, answers.length > 1 ? answers.shift() : answers[0]) : json(200, page([])),
       );
       useSession.setState({ lockSuspendedUntil: Date.now() + 60_000 });
-      renderOrder();
+      await renderOrder();
       await act(async () => {
         await jest.advanceTimersByTimeAsync(10);
       });
@@ -424,9 +424,7 @@ describe("bills: order status", () => {
       expect(polls).toHaveLength(3); // stops once delivered
       expect(polls[0]!.headers.Authorization).toBe("Bearer access-1");
 
-      await act(async () => {
-        fireEvent.press(screen.getByRole("button", { name: "Copy token" }));
-      });
+      await fireEvent.press(screen.getByRole("button", { name: "Copy token" }));
       expect(copyText).toHaveBeenCalledWith("12345678901234567890");
       expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
     } finally {
@@ -438,18 +436,18 @@ describe("bills: order status", () => {
     mockFetch(() =>
       json(200, order({ status: "delivered", category: "airtime", customer_id: "08012345678", customer_name: "", receipt_number: "BIL-000002" })),
     );
-    renderOrder();
+    await renderOrder();
     expect(await screen.findAllByText("Delivered")).toHaveLength(2);
     expect(screen.queryByTestId("token-card")).toBeNull(); // no token for airtime
     expect(screen.getAllByText(/\+234 801 234 5678/).length).toBeGreaterThan(0);
-    fireEvent.press(screen.getByRole("button", { name: "Download receipt" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Download receipt" }));
     await waitFor(() => expect(File.downloadFileAsync).toHaveBeenCalled());
     expect(jest.mocked(File.downloadFileAsync).mock.calls[0]![0]).toMatch(/\/api\/v1\/bills\/orders\/o1\/receipt\/$/);
   });
 
   it("explains a refund goes back to the card or account in 1–5 working days", async () => {
     mockFetch(() => json(200, order({ status: "refunded", total: "5100.00", refunded_at: "2026-10-17T10:00:00Z" })));
-    renderOrder();
+    await renderOrder();
     expect(await screen.findAllByText("Refunded")).toHaveLength(2); // title and badge
     expect(screen.getByText(/we refunded ₦5,100.00 to the card or account you paid with\. Refunds usually arrive in 1–5 working days/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
@@ -457,16 +455,16 @@ describe("bills: order status", () => {
 
   it("refund pending and expired say what happens", async () => {
     mockFetch(() => json(200, order({ status: "refund_pending" })));
-    const { unmount } = renderOrder();
+    const { unmount } = await renderOrder();
     expect(await screen.findByText("We couldn't deliver this")).toBeTruthy();
     expect(screen.getByText(/We're refunding ₦5,000.00 to the card or account you paid with/)).toBeTruthy();
-    unmount();
+    await unmount();
 
     mockFetch(() => json(200, order({ status: "expired" })));
-    renderOrder();
+    await renderOrder();
     expect(await screen.findByText("Payment not completed")).toBeTruthy();
     expect(screen.getByText(/you weren't charged/)).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Buy again" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Buy again" }));
     expect(router.replace).toHaveBeenCalledWith({ pathname: "/bills/[category]", params: { category: "electricity" } });
   });
 });
@@ -484,34 +482,34 @@ describe("bills: history and hub", () => {
           )
         : undefined,
     );
-    renderWithClient(<BillHistory />);
+    await renderWithClient(<BillHistory />);
     expect(await screen.findByText("Ikeja Electric (IKEDC)")).toBeTruthy();
     expect(screen.getByText("MTN data · 1GB")).toBeTruthy();
     expect(screen.getByText("Delivered")).toBeTruthy();
     expect(screen.getByText("Refunded")).toBeTruthy();
     expect(screen.getByText("₦1,000.00")).toBeTruthy();
     expect(calls[0]!.headers.Authorization).toBe("Bearer access-1");
-    fireEvent.press(screen.getByRole("button", { name: /MTN data · 1GB, ₦1,000.00, Refunded/ }));
+    await fireEvent.press(screen.getByRole("button", { name: /MTN data · 1GB, ₦1,000.00, Refunded/ }));
     expect(router.push).toHaveBeenCalledWith({ pathname: "/bills/order/[id]", params: { id: "o2" } });
   });
 
   it("shows an empty state", async () => {
     mockFetch(() => json(200, page([])));
-    renderWithClient(<BillHistory />);
+    await renderWithClient(<BillHistory />);
     expect(await screen.findByText("No bill payments yet")).toBeTruthy();
   });
 
   it("renders in Pidgin", async () => {
     await act(() => useSession.getState().setLanguage("pcm"));
     try {
-      renderWithClient(<BillsHome />);
+      await renderWithClient(<BillsHome />);
       expect(screen.getByText("Wetin you wan pay for?")).toBeTruthy();
       expect(screen.getByRole("button", { name: "Light" })).toBeTruthy();
       expect(screen.getByText(/No wallet, no balance to load/)).toBeTruthy();
 
       mockFetch(() => json(200, order({ status: "refunded" })));
       jest.mocked(useLocalSearchParams).mockReturnValue({ id: "o1" });
-      renderWithClient(<BillOrderScreen />);
+      await renderWithClient(<BillOrderScreen />);
       expect(await screen.findAllByText("Money don return")).toHaveLength(2);
       expect(screen.getByText(/1–5 working days, depend on your bank/)).toBeTruthy();
     } finally {
@@ -521,18 +519,18 @@ describe("bills: history and hub", () => {
 
   it("Home has a Bills card (the tab bar is full) that opens a category and history", async () => {
     mockFetch((c) => (c.url.includes("/leases/") ? json(200, []) : json(200, page([]))));
-    renderWithClient(<Home />);
+    await renderWithClient(<Home />);
     expect(await screen.findByText("Nothing to show yet")).toBeTruthy();
     expect(screen.getByText("Pay bills")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Airtime" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Airtime" }));
     expect(router.push).toHaveBeenCalledWith({ pathname: "/bills/[category]", params: { category: "airtime" } });
-    fireEvent.press(screen.getByRole("button", { name: "My bill payments" }));
+    await fireEvent.press(screen.getByRole("button", { name: "My bill payments" }));
     expect(router.push).toHaveBeenCalledWith("/bills/history");
   });
 
-  it("hub tiles open each category", () => {
-    renderWithClient(<BillsHome />);
-    fireEvent.press(screen.getByRole("button", { name: "Electricity" }));
+  it("hub tiles open each category", async () => {
+    await renderWithClient(<BillsHome />);
+    await fireEvent.press(screen.getByRole("button", { name: "Electricity" }));
     expect(router.push).toHaveBeenCalledWith({ pathname: "/bills/[category]", params: { category: "electricity" } });
   });
 });

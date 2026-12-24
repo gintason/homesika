@@ -25,13 +25,13 @@ describe("Profile: WhatsApp", () => {
       }
       return undefined;
     });
-    renderWithClient(<Profile />);
+    await renderWithClient(<Profile />);
     const toggle = await screen.findByRole("checkbox", { name: "Send reminders and receipts on WhatsApp" });
     expect(toggle.props.accessibilityState.checked).toBe(false);
     expect(screen.getByText(/instead of SMS/)).toBeTruthy();
     expect(screen.getByText(/Reply STOP on WhatsApp/)).toBeTruthy();
 
-    fireEvent.press(toggle);
+    await fireEvent.press(toggle);
     await screen.findByRole("checkbox", { name: "Send reminders and receipts on WhatsApp", checked: true });
     const put = calls.find((c) => c.method === "PUT")!;
     expect(put.url).toBe("http://localhost:8001/api/v1/me/whatsapp/");
@@ -41,7 +41,7 @@ describe("Profile: WhatsApp", () => {
   it("shows the WhatsApp copy in Pidgin", async () => {
     await act(() => useSession.getState().setLanguage("pcm"));
     mockFetch((c) => (c.url.endsWith("/api/v1/me/") ? json(200, user) : json(200, { opted_in: true })));
-    renderWithClient(<Profile />);
+    await renderWithClient(<Profile />);
     expect(await screen.findByRole("checkbox", { name: "Send reminder and receipt for WhatsApp", checked: true })).toBeTruthy();
     expect(screen.getByText(/reply STOP for WhatsApp/)).toBeTruthy();
   });

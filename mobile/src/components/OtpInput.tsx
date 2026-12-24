@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, TextInput, View, type TextInputInstance } from "react-native";
 
 import { Text } from "./Text";
 
@@ -21,7 +21,7 @@ type Props = {
  */
 export function OtpInput({ value, onChange, onComplete, length = 6, error, editable = true, autoFocus = true }: Props) {
   const { t } = useTranslation();
-  const input = useRef<TextInput>(null);
+  const input = useRef<TextInputInstance>(null);
 
   const change = (raw: string) => {
     const code = raw.replace(/\D/g, "").slice(0, length);

@@ -28,15 +28,15 @@ describe("airtime abroad", () => {
         return json(201, { id: "o1", checkout_url: "https://checkout.paystack.com/x", total: "5000.00" });
       return undefined;
     });
-    renderWithClient(<AirtimeAbroad />);
-    fireEvent.press(await screen.findByRole("radio", { name: "Ghana" }));
-    fireEvent.changeText(screen.getByLabelText("Their phone number"), "024 123 4567");
-    fireEvent.press(screen.getByRole("button", { name: "Find network" }));
+    await renderWithClient(<AirtimeAbroad />);
+    await fireEvent.press(await screen.findByRole("radio", { name: "Ghana" }));
+    await fireEvent.changeText(screen.getByLabelText("Their phone number"), "024 123 4567");
+    await fireEvent.press(screen.getByRole("button", { name: "Find network" }));
     expect(await screen.findByText("Network: MTN Ghana (sample)")).toBeTruthy();
     expect(screen.getByText(/SAMPLE network data/)).toBeTruthy();
-    fireEvent.changeText(screen.getByLabelText("Amount in naira"), "5000");
+    await fireEvent.changeText(screen.getByLabelText("Amount in naira"), "5000");
     expect(screen.getByText(/About 37.50 GHS \(estimate/)).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Pay ₦5,000.00" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Pay ₦5,000.00" }));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith({ pathname: "/bills/order/[id]", params: { id: "o1" } }));
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalled();
     const order = calls.find((c) => c.url.endsWith("/bills/intl/orders/"))!;
@@ -48,7 +48,7 @@ describe("airtime abroad", () => {
     mockFetch((c) =>
       c.url.endsWith("/bills/intl/countries/") ? json(503, { error: { code: "intl_unavailable", message: "x", details: {} } }) : undefined,
     );
-    renderWithClient(<AirtimeAbroad />);
+    await renderWithClient(<AirtimeAbroad />);
     expect(await screen.findByText("Airtime abroad isn't available right now.")).toBeTruthy();
   });
 });

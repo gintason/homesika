@@ -27,7 +27,7 @@ describe("i18n", () => {
   it("switching to Pidgin re-renders the screen in Pidgin", async () => {
     useSession.setState({ status: "ready", profile: { firstName: "Ada", lastName: "Obi", phone: "+2348012345678" } });
     mockFetch((c) => (c.url.includes("/leases/") ? json(200, []) : json(200, page([]))));
-    renderWithClient(<Home />);
+    await renderWithClient(<Home />);
     expect(await screen.findByText("Nothing to show yet")).toBeTruthy();
     expect(screen.getByText("Hello, Ada")).toBeTruthy();
 

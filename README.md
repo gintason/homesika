@@ -8,7 +8,7 @@ WhatsApp as the front door. Built by **Homesika Real Estate**.
 |---|---|---|
 | `backend/` | API, webhooks, WebSockets, background jobs | Python 3.13, Django 5.2, DRF, PostgreSQL 16, Redis 7, Celery, Channels |
 | `web/` | Dashboard for landlords, agents, estates, admins | React 19 + TypeScript, Vite, Tailwind |
-| `mobile/` | App for tenants, residents, artisans, security | React Native (Expo SDK 57), NativeWind |
+| `mobile/` | App for tenants, residents, artisans, security | React Native (Expo SDK 58), NativeWind |
 | `packages/design-tokens/` | Single source of colours, type, spacing (WCAG-tested) | JSON + generator |
 | `docs/` | Architecture, data model, API, integrations, decisions | Markdown + Mermaid |
 

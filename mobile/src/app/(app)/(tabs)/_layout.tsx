@@ -2,16 +2,15 @@ import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { View, type ColorValue } from "react-native";
 
 import tokens from "@/theme/tokens";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
-type IconColor = ComponentProps<typeof Ionicons>["color"];
 
 /** Filled icon in a soft pill when the tab is active, outline otherwise (the label always shows too). */
 const icon = (name: string) => {
-  const Icon = ({ color, focused }: { color: IconColor; size: number; focused: boolean }) => (
+  const Icon = ({ color, focused }: { color: ColorValue; size: number; focused: boolean }) => (
     <View
       style={{
         paddingHorizontal: 14,
@@ -20,7 +19,7 @@ const icon = (name: string) => {
         backgroundColor: focused ? tokens.color.primary[50] : "transparent",
       }}
     >
-      <Ionicons name={(focused ? name : `${name}-outline`) as IconName} size={22} color={color} />
+      <Ionicons name={(focused ? name : `${name}-outline`) as IconName} size={22} color={typeof color === "number" ? undefined : (color ?? undefined)} />
     </View>
   );
   Icon.displayName = `TabIcon(${name})`;

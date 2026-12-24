@@ -94,24 +94,24 @@ beforeEach(async () => {
 describe("estate home", () => {
   it("shows dues, news and the panic button for a verified resident", async () => {
     estateRoutes();
-    renderWithClient(<EstateHome />);
+    await renderWithClient(<EstateHome />);
     expect(await screen.findByLabelText("Emergency alert")).toBeTruthy();
     expect(await screen.findByText("Water off")).toBeTruthy();
     expect(screen.getByText("₦15,000.00")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "New gate pass" }));
+    await fireEvent.press(screen.getByRole("button", { name: "New gate pass" }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/estate/pass",
       params: { estate: "es1" },
     });
-    fireEvent.press(
+    await fireEvent.press(
       await screen.findByRole("button", { name: "Refuse collection" }),
     );
     expect(screen.getByText("Tuesdays and Fridays before 9am.")).toBeTruthy();
-    fireEvent.press(
+    await fireEvent.press(
       screen.getByRole("button", { name: "Ask a question about the estate" }),
     );
     expect(router.push).toHaveBeenCalledWith("/help");
-    fireEvent.press(
+    await fireEvent.press(
       screen.getByRole("button", { name: "Report a security concern" }),
     );
     expect(router.push).toHaveBeenCalledWith({
@@ -124,18 +124,18 @@ describe("estate home", () => {
     mockFetch((c) =>
       c.url.endsWith("/me/estates/") ? json(200, page([])) : undefined,
     );
-    const view = renderWithClient(<EstateHome />);
-    fireEvent.press(
+    const view = await renderWithClient(<EstateHome />);
+    await fireEvent.press(
       await screen.findByRole("button", { name: "Join your estate" }),
     );
     expect(router.push).toHaveBeenCalledWith("/estate/join");
-    view.unmount();
+    await view.unmount();
     mockFetch((c) =>
       c.url.endsWith("/me/estates/")
         ? json(200, page([member({ status: "pending" })]))
         : undefined,
     );
-    renderWithClient(<EstateHome />);
+    await renderWithClient(<EstateHome />);
     expect(await screen.findByText("Waiting for approval")).toBeTruthy();
     expect(screen.queryByLabelText("Emergency alert")).toBeNull();
   });
@@ -151,17 +151,17 @@ describe("estate home", () => {
         return json(200, myAlert({ kind: "robbery" }));
       return undefined;
     });
-    renderWithClient(<EstateHome />);
+    await renderWithClient(<EstateHome />);
     const button = await screen.findByLabelText("Emergency alert");
     jest.useFakeTimers();
-    fireEvent(button, "pressIn");
-    act(() => jest.advanceTimersByTime(HOLD_MS / 2));
-    fireEvent(button, "pressOut");
-    act(() => jest.advanceTimersByTime(HOLD_MS));
+    await fireEvent(button, "pressIn");
+    await act(() => jest.advanceTimersByTime(HOLD_MS / 2));
+    await fireEvent(button, "pressOut");
+    await act(() => jest.advanceTimersByTime(HOLD_MS));
     expect(posted).toHaveLength(0);
 
-    fireEvent(button, "pressIn");
-    act(() => jest.advanceTimersByTime(HOLD_MS));
+    await fireEvent(button, "pressIn");
+    await act(() => jest.advanceTimersByTime(HOLD_MS));
     jest.useRealTimers();
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]!.body).toMatchObject({
@@ -177,7 +177,7 @@ describe("estate home", () => {
     expect(
       await screen.findByText("Alert sent to estate security"),
     ).toBeTruthy();
-    fireEvent.press(screen.getByRole("radio", { name: "Robbery / break-in" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Robbery / break-in" }));
     await waitFor(() =>
       expect(calls.some((c) => c.url.endsWith("/me/alerts/al1/kind/"))).toBe(
         true,
@@ -196,18 +196,18 @@ describe("estate home", () => {
       return undefined;
     });
     const alertSpy = jest.spyOn(Alert, "alert");
-    renderWithClient(<EstateHome />);
+    await renderWithClient(<EstateHome />);
     const button = await screen.findByLabelText("Emergency alert");
-    fireEvent(
+    await fireEvent(
       screen.getByRole("switch", { name: "Silent alert" }),
       "valueChange",
       true,
     );
-    fireEvent(button, "accessibilityAction", {
+    await fireEvent(button, "accessibilityAction", {
       nativeEvent: { actionName: "activate" },
     });
     const buttons = alertSpy.mock.calls[0]![2]!;
-    act(() => buttons.find((b) => b.text === "Send alert")!.onPress!());
+    await act(() => buttons.find((b) => b.text === "Send alert")!.onPress!());
     await waitFor(() => expect(body).toBeDefined());
     expect(body).toMatchObject({
       silent: true,
@@ -226,9 +226,9 @@ describe("estate home", () => {
         : undefined,
     );
     const alertSpy = jest.spyOn(Alert, "alert");
-    renderWithClient(<EstateHome />);
+    await renderWithClient(<EstateHome />);
     expect(await screen.findByText("Security is on the way")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "I'm safe now" }));
+    await fireEvent.press(screen.getByRole("button", { name: "I'm safe now" }));
     const buttons = alertSpy.mock.calls[0]![2]!;
     await act(async () =>
       buttons.find((b) => b.text === "I'm safe now")!.onPress!(),
@@ -283,10 +283,10 @@ describe("join and gate passes", () => {
         ? json(201, member({ status: "pending" }))
         : undefined,
     );
-    renderWithClient(<JoinEstate />);
-    fireEvent.changeText(screen.getByLabelText("Estate code"), "k7pm-2q");
-    fireEvent.changeText(screen.getByLabelText("Your house or flat"), "A1");
-    fireEvent.press(screen.getByRole("button", { name: "Ask to join" }));
+    await renderWithClient(<JoinEstate />);
+    await fireEvent.changeText(screen.getByLabelText("Estate code"), "k7pm-2q");
+    await fireEvent.changeText(screen.getByLabelText("Your house or flat"), "A1");
+    await fireEvent.press(screen.getByRole("button", { name: "Ask to join" }));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/estate"));
     expect(calls[0]!.body).toEqual({ code: "K7PM2Q", house: "A1" });
   });
@@ -314,16 +314,16 @@ describe("join and gate passes", () => {
           })
         : undefined,
     );
-    renderWithClient(<NewGatePass />);
-    fireEvent.press(screen.getByRole("button", { name: "Create pass" }));
+    await renderWithClient(<NewGatePass />);
+    await fireEvent.press(screen.getByRole("button", { name: "Create pass" }));
     expect(calls).toHaveLength(0); // needs a name
-    fireEvent.changeText(screen.getByLabelText("Visitor's name"), "Tolu");
-    fireEvent.changeText(
+    await fireEvent.changeText(screen.getByLabelText("Visitor's name"), "Tolu");
+    await fireEvent.changeText(
       screen.getByLabelText("Visitor's phone"),
       "08035551234",
     );
-    fireEvent.press(screen.getByRole("radio", { name: "4 hours" }));
-    fireEvent.press(screen.getByRole("button", { name: "Create pass" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "4 hours" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Create pass" }));
     expect(await screen.findByText("482913")).toBeTruthy();
     expect(calls[0]!.body).toMatchObject({
       estate: "es1",
@@ -366,10 +366,10 @@ describe("alert push opened", () => {
         return json(200, { ...desk, status: "acknowledged" });
       return undefined;
     });
-    renderWithClient(<AlertScreen />);
+    await renderWithClient(<AlertScreen />);
     expect(await screen.findByText("House A1")).toBeTruthy();
     expect(calls.some((c) => c.url.endsWith("/received/"))).toBe(true);
-    fireEvent.press(screen.getByRole("button", { name: "I've seen it" }));
+    await fireEvent.press(screen.getByRole("button", { name: "I've seen it" }));
     expect(
       await screen.findByText("Security has seen your alert"),
     ).toBeTruthy();
@@ -382,7 +382,7 @@ describe("alert push opened", () => {
         ? new Response(null, { status: 204 })
         : undefined,
     );
-    renderWithClient(<AlertScreen />);
+    await renderWithClient(<AlertScreen />);
     expect(
       await screen.findByText(/A neighbour raised an emergency alert/),
     ).toBeTruthy();
@@ -430,23 +430,23 @@ describe("security concern", () => {
         );
       return undefined;
     });
-    renderWithClient(<ReportConcern />);
+    await renderWithClient(<ReportConcern />);
     expect(
       screen.getByText(/Emergency\? Use the panic button or call 112/),
     ).toBeTruthy();
     expect(await screen.findByText("Security: Bulb replaced")).toBeTruthy();
-    fireEvent.changeText(screen.getByLabelText("What did you see?"), "odd");
-    fireEvent.press(screen.getByRole("button", { name: "Send to security" }));
+    await fireEvent.changeText(screen.getByLabelText("What did you see?"), "odd");
+    await fireEvent.press(screen.getByRole("button", { name: "Send to security" }));
     expect(calls).toHaveLength(0); // too short
-    fireEvent.changeText(
+    await fireEvent.changeText(
       screen.getByLabelText("What did you see?"),
       "Two men with guns at the back fence right now",
     );
-    fireEvent.changeText(
+    await fireEvent.changeText(
       screen.getByLabelText("Where (optional)"),
       "Back fence",
     );
-    fireEvent.press(screen.getByRole("button", { name: "Send to security" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Send to security" }));
     expect(
       await screen.findByText(
         "If you or anyone is in danger now, call 112 and use the panic button.",
@@ -480,19 +480,19 @@ describe("estate fault", () => {
       }
       return undefined;
     });
-    renderWithClient(<ReportFault />);
-    fireEvent.press(
+    await renderWithClient(<ReportFault />);
+    await fireEvent.press(
       screen.getByRole("button", { name: "Send to the estate office" }),
     );
     expect(
       screen.getByText("Tell us a bit more so the artisan comes prepared."),
     ).toBeTruthy();
-    fireEvent.changeText(
+    await fireEvent.changeText(
       screen.getByLabelText("What's broken?"),
       "Street light by Gate 1 no dey work",
     );
-    fireEvent.changeText(screen.getByLabelText("Where (optional)"), "Gate 1");
-    fireEvent.press(
+    await fireEvent.changeText(screen.getByLabelText("Where (optional)"), "Gate 1");
+    await fireEvent.press(
       screen.getByRole("button", { name: "Send to the estate office" }),
     );
     expect(await screen.findByText(/Reference HS-7Q2K/)).toBeTruthy();

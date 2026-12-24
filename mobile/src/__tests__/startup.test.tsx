@@ -24,7 +24,7 @@ afterEach(() => jest.useRealTimers());
 describe("startup never hangs on the splash screen", () => {
   it("starts signed out if reading saved state stalls", async () => {
     useSession.setState({ status: "booting", hydrate: () => new Promise<void>(() => {}) });
-    render(<RootLayout />);
+    await render(<RootLayout />);
     expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
     await act(async () => {
       jest.advanceTimersByTime(BOOT_TIMEOUT_MS);
@@ -36,7 +36,7 @@ describe("startup never hangs on the splash screen", () => {
   it("falls back to system fonts if the fonts fail to load", async () => {
     fonts.result = [false, new Error("font download failed")];
     useSession.setState({ status: "booting", hydrate: async () => useSession.setState({ status: "signedOut" }) });
-    render(<RootLayout />);
+    await render(<RootLayout />);
     await act(async () => {});
     expect(SplashScreen.hideAsync).toHaveBeenCalled();
   });
@@ -44,7 +44,7 @@ describe("startup never hangs on the splash screen", () => {
   it("keeps the splash screen while fonts are still loading", async () => {
     fonts.result = [false, null];
     useSession.setState({ status: "booting", hydrate: async () => useSession.setState({ status: "signedOut" }) });
-    render(<RootLayout />);
+    await render(<RootLayout />);
     await act(async () => {});
     expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
   });

@@ -28,8 +28,8 @@ function tenantRoutes(extra: (c: Call) => Response | Promise<Response> | undefin
 describe("pay flow", () => {
   it("POST /me/pay -> opens checkout -> result screen polls status -> success", async () => {
     const calls = mockFetch(tenantRoutes((c) => (c.url.endsWith("/api/v1/me/pay/") ? json(201, started) : undefined)));
-    renderWithClient(<Home />);
-    fireEvent.press(await screen.findByRole("button", { name: "Pay ₦1,500,000.00" }));
+    await renderWithClient(<Home />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Pay ₦1,500,000.00" }));
 
     await waitFor(() => expect(router.push).toHaveBeenCalled());
     const pay = calls.find((c) => c.url.endsWith("/api/v1/me/pay/"))!;
@@ -42,7 +42,7 @@ describe("pay flow", () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: "/pay/[reference]", params: { reference: "HSK-REF-1" } });
 
     // Result screen: pending, pending, then paid.
-    screen.unmount();
+    await screen.unmount();
     jest.useFakeTimers();
     try {
       const statuses = [
@@ -54,7 +54,7 @@ describe("pay flow", () => {
         c.url.endsWith("/api/v1/pay/HSK-REF-1/status/") ? json(200, statuses.shift() ?? { status: "paid", receipt_number: "RCT-2026-0001" }) : json(200, page([])),
       );
       jest.mocked(useLocalSearchParams).mockReturnValue({ reference: "HSK-REF-1" });
-      renderWithClient(<PayResult />);
+      await renderWithClient(<PayResult />);
       expect(screen.getByText("Checking your payment")).toBeTruthy();
       await act(async () => {
         await jest.advanceTimersByTimeAsync(6000);
@@ -75,14 +75,14 @@ describe("pay flow", () => {
     try {
       const calls = mockFetch(() => json(200, { status: "pending", receipt_number: null }));
       jest.mocked(useLocalSearchParams).mockReturnValue({ reference: "HSK-REF-2" });
-      renderWithClient(<PayResult />);
+      await renderWithClient(<PayResult />);
       await act(async () => {
         await jest.advanceTimersByTimeAsync(20000);
       });
       expect(screen.getByText("Still processing")).toBeTruthy();
       expect(screen.getByText(/Don't pay again/)).toBeTruthy();
       expect(calls).toHaveLength(5); // a few tries with backoff, then stop
-      fireEvent.press(screen.getByRole("button", { name: "Check again" }));
+      await fireEvent.press(screen.getByRole("button", { name: "Check again" }));
       expect(screen.getByText("Checking your payment")).toBeTruthy();
       await act(async () => {
         await jest.advanceTimersByTimeAsync(20000);
@@ -103,12 +103,12 @@ describe("pay flow", () => {
         return payAttempts === 1 ? Promise.reject(new TypeError("Network request failed")) : json(201, started);
       }),
     );
-    renderWithClient(<Home />);
-    fireEvent.press(await screen.findByRole("button", { name: "Pay ₦1,500,000.00" }));
+    await renderWithClient(<Home />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Pay ₦1,500,000.00" }));
     expect(await screen.findByText(/No internet connection/)).toBeTruthy();
     expect(WebBrowser.openBrowserAsync).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByRole("button", { name: "Pay ₦1,500,000.00" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Pay ₦1,500,000.00" }));
     await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenCalledTimes(1));
     const keys = calls.filter((c) => c.url.endsWith("/me/pay/")).map((c) => c.headers["Idempotency-Key"]);
     expect(keys).toHaveLength(2);
@@ -122,12 +122,12 @@ describe("pay flow", () => {
       charge({ id: "b", lease: "lease-2", organization: "org-2", organization_name: "Okafor Homes", description: "Water bill", balance: "250.00" }),
     ];
     const calls = mockFetch(tenantRoutes((c) => (c.url.endsWith("/me/pay/") ? json(201, started) : undefined), charges, leases));
-    renderWithClient(<Charges />);
-    fireEvent.press(await screen.findByRole("checkbox", { name: /Select Rent 2026/ }));
+    await renderWithClient(<Charges />);
+    await fireEvent.press(await screen.findByRole("checkbox", { name: /Select Rent 2026/ }));
     expect(screen.getByRole("button", { name: "Pay ₦1,000.00" })).toBeTruthy();
-    fireEvent.press(screen.getByRole("checkbox", { name: /Select Water bill/ }));
+    await fireEvent.press(screen.getByRole("checkbox", { name: /Select Water bill/ }));
     expect(screen.getByText(/You can pay one landlord at a time\. We've switched your selection to Okafor Homes/)).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Pay ₦250.00" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Pay ₦250.00" }));
     await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenCalled());
     expect(calls.find((c) => c.url.endsWith("/me/pay/"))!.body).toEqual({ charges: ["b"] });
   });

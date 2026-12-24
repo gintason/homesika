@@ -32,9 +32,9 @@ export function mockFetch(route: Route): Call[] {
   return calls;
 }
 
-export function renderWithClient(ui: ReactElement) {
+export async function renderWithClient(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } } });
-  return { client, ...render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>) };
+  return { client, ...(await render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)) };
 }
 
 export const user = {

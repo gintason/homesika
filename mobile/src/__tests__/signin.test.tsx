@@ -20,8 +20,8 @@ const challenge = {
   resend_in: 60,
 };
 
-const typePin = (pin: string) => {
-  for (const d of pin) fireEvent.press(screen.getByLabelText(d));
+const typePin = async (pin: string) => {
+  for (const d of pin) await fireEvent.press(screen.getByLabelText(d));
 };
 
 beforeEach(async () => {
@@ -40,9 +40,9 @@ describe("sign in on a new phone: phone + PIN, then a code", () => {
       return undefined;
     });
 
-    render(<Login />);
-    fireEvent.changeText(screen.getByLabelText("Phone number"), "0801 234 5678");
-    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    await render(<Login />);
+    await fireEvent.changeText(screen.getByLabelText("Phone number"), "0801 234 5678");
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByText("+234 801 234 5678")).toBeTruthy();
     typePin("739152");
 
@@ -54,10 +54,10 @@ describe("sign in on a new phone: phone + PIN, then a code", () => {
     expect(calls[0]!.headers.Authorization).toBeUndefined();
     expect(useAuthFlow.getState().challenge?.challenge_id).toBe("ch-1");
 
-    screen.unmount();
-    render(<Verify />);
+    await screen.unmount();
+    await render(<Verify />);
     expect(screen.getByText(/We sent a 6-digit code by SMS to/)).toBeTruthy();
-    fireEvent.changeText(screen.getByTestId("otp-input"), "123456");
+    await fireEvent.changeText(screen.getByTestId("otp-input"), "123456");
 
     await waitFor(() => expect(useSession.getState().status).toBe("ready"));
     const verify = calls.find((c) => c.url.endsWith("/otp/verify/"))!;
@@ -69,20 +69,20 @@ describe("sign in on a new phone: phone + PIN, then a code", () => {
 
   it("shows a wrong PIN with attempts left and lets the user try again", async () => {
     mockFetch(() => json(403, { error: { code: "invalid_login_pin", message: "Incorrect PIN.", details: { attempts_left: 4 } } }));
-    render(<Login />);
-    fireEvent.changeText(screen.getByLabelText("Phone number"), "08012345678");
-    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    await render(<Login />);
+    await fireEvent.changeText(screen.getByLabelText("Phone number"), "08012345678");
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     typePin("739152");
     expect(await screen.findByText("Incorrect PIN. Attempts left: 4.")).toBeTruthy();
     expect(router.push).not.toHaveBeenCalled();
     expect(screen.getByLabelText("0 of 6 digits entered")).toBeTruthy(); // pad cleared for another go
   });
 
-  it("rejects an invalid phone number before calling the API", () => {
+  it("rejects an invalid phone number before calling the API", async () => {
     const calls = mockFetch(() => undefined);
-    render(<Login />);
-    fireEvent.changeText(screen.getByLabelText("Phone number"), "0801");
-    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    await render(<Login />);
+    await fireEvent.changeText(screen.getByLabelText("Phone number"), "0801");
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByText("Enter a valid Nigerian phone number.")).toBeTruthy();
     expect(calls).toHaveLength(0);
   });
@@ -97,7 +97,7 @@ describe("lock screen (trusted phone: PIN only)", () => {
       c.url.endsWith("/api/v1/auth/pin-login/") ? json(200, { user, tokens: { access: "a2", refresh: "r2" } }) : undefined,
     );
 
-    render(<LockScreen />);
+    await render(<LockScreen />);
     expect(screen.getByText("Welcome back, Ada")).toBeTruthy();
     typePin("739152");
 
@@ -109,7 +109,7 @@ describe("lock screen (trusted phone: PIN only)", () => {
     await setSecure("deviceSecret", "old");
     useSession.setState({ status: "locked" });
     mockFetch(() => json(401, { error: { code: "device_not_recognised", message: "Please sign in again on this device." } }));
-    render(<LockScreen />);
+    await render(<LockScreen />);
     typePin("739152");
     await waitFor(() => expect(useSession.getState().status).toBe("signedOut"));
     expect(await getSecure("deviceSecret")).toBeNull();

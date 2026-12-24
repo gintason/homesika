@@ -22,7 +22,7 @@ describe("copyText", () => {
 
   it("falls back to the share sheet when copying fails", async () => {
     setString.mockRejectedValue(new Error("no clipboard"));
-    jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" });
+    jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction", activityType: undefined });
     await expect(copyText("1234-5678")).resolves.toBe("shared");
     expect(Share.share).toHaveBeenCalledWith({ message: "1234-5678" });
   });

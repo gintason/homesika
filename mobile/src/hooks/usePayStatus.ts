@@ -50,7 +50,7 @@ export function usePayStatus(reference: string) {
   /** "Check again" / back from the browser: show the spinner, then poll. */
   const checkAgain = useCallback(() => {
     setPhase("checking");
-    return poll();
+    void poll(); // fire and forget: callers (button, app-foreground) don't wait for the whole poll
   }, [poll]);
 
   useEffect(() => {

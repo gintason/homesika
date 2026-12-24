@@ -66,12 +66,12 @@ describe("Help: assistant chat", () => {
       if (isPost(c)) return new Promise<Response>((r) => (answer = r));
       return undefined;
     });
-    renderWithClient(<Help />);
+    await renderWithClient(<Help />);
     expect(await screen.findByText("Hi Ada, how can I help?")).toBeTruthy();
     expect(screen.getByText("Hello")).toBeTruthy();
 
-    fireEvent.changeText(screen.getByLabelText("Message"), "  How much do I owe?  ");
-    fireEvent.press(screen.getByRole("button", { name: "Send" }));
+    await fireEvent.changeText(screen.getByLabelText("Message"), "  How much do I owe?  ");
+    await fireEvent.press(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByText("How much do I owe?")).toBeTruthy();
     expect(screen.getByTestId("typing")).toBeTruthy();
     expect(screen.getByLabelText("Message").props.value).toBe("");
@@ -87,9 +87,9 @@ describe("Help: assistant chat", () => {
 
   it("offers localised suggested questions and the 112 note in a new chat", async () => {
     const calls = mockFetch((c) => (c.url.endsWith(HISTORY) ? json(200, history()) : isPost(c) ? json(201, reply("You owe nothing.")) : undefined));
-    renderWithClient(<Help />);
+    await renderWithClient(<Help />);
     expect(await screen.findByText("In an emergency call 112. Homesika is not an emergency service.")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Send me my receipts" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Send me my receipts" }));
     expect(await screen.findByText("You owe nothing.")).toBeTruthy();
     expect(calls.find(isPost)!.body).toEqual({ text: "Send me my receipts", channel: "app" });
   });
@@ -101,9 +101,9 @@ describe("Help: assistant chat", () => {
         return json(200, reply("Here is your payment link: https://app.homesika.com/pay/HSK-ABC123"));
       return undefined;
     });
-    renderWithClient(<Help />);
+    await renderWithClient(<Help />);
     expect(await screen.findByText(action.summary)).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Confirm" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Confirm" }));
     expect(await screen.findByText(/Here is your payment link/)).toBeTruthy();
     expect(screen.queryByText(action.summary)).toBeNull();
     const confirm = calls.find((c) => c.url.includes("/actions/"))!;
@@ -111,7 +111,7 @@ describe("Help: assistant chat", () => {
     expect(confirm.body).toBeUndefined();
 
     // The pay link opens in the in-app browser like the pay flow, then the result screen.
-    fireEvent.press(screen.getByRole("link", { name: "Open payment link" }));
+    await fireEvent.press(screen.getByRole("link", { name: "Open payment link" }));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith({ pathname: "/pay/[reference]", params: { reference: "HSK-ABC123" } }));
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith("https://app.homesika.com/pay/HSK-ABC123", expect.any(Object));
     expect(useSession.getState().lockSuspendedUntil).toBeGreaterThan(Date.now());
@@ -123,8 +123,8 @@ describe("Help: assistant chat", () => {
       if (c.url.endsWith(`/actions/${action.id}/reject/`)) return json(200, reply("Okay, I've cancelled that."));
       return undefined;
     });
-    renderWithClient(<Help />);
-    fireEvent.press(await screen.findByRole("button", { name: "Cancel" }));
+    await renderWithClient(<Help />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Cancel" }));
     expect(await screen.findByText("Okay, I've cancelled that.")).toBeTruthy();
     expect(screen.queryByText(action.summary)).toBeNull();
     expect(calls.filter((c) => c.url.includes("/actions/")).map((c) => c.url)).toEqual([
@@ -136,9 +136,9 @@ describe("Help: assistant chat", () => {
     mockFetch((c) =>
       c.url.endsWith(HISTORY) ? json(200, history()) : isPost(c) ? json(201, reply("Please confirm below.", { pending_action: action })) : undefined,
     );
-    renderWithClient(<Help />);
-    fireEvent.changeText(await screen.findByLabelText("Message"), "Send me a pay link");
-    fireEvent.press(screen.getByRole("button", { name: "Send" }));
+    await renderWithClient(<Help />);
+    await fireEvent.changeText(await screen.findByLabelText("Message"), "Send me a pay link");
+    await fireEvent.press(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByText(action.summary)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Confirm" })).toBeTruthy();
   });
@@ -151,9 +151,9 @@ describe("Help: assistant chat", () => {
           ? json(201, reply("I've passed this to the Homesika team.", { escalated: true }))
           : undefined,
     );
-    renderWithClient(<Help />);
-    fireEvent.changeText(await screen.findByLabelText("Message"), "I already paid but it says I owe");
-    fireEvent.press(screen.getByRole("button", { name: "Send" }));
+    await renderWithClient(<Help />);
+    await fireEvent.changeText(await screen.findByLabelText("Message"), "I already paid but it says I owe");
+    await fireEvent.press(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByText(/They'll reply here in this chat during working hours/)).toBeTruthy();
   });
 
@@ -167,14 +167,14 @@ describe("Help: assistant chat", () => {
       }
       return undefined;
     });
-    renderWithClient(<Help />);
-    fireEvent.changeText(await screen.findByLabelText("Message"), "How much do I owe?");
-    fireEvent.press(screen.getByRole("button", { name: "Send" }));
+    await renderWithClient(<Help />);
+    await fireEvent.changeText(await screen.findByLabelText("Message"), "How much do I owe?");
+    await fireEvent.press(screen.getByRole("button", { name: "Send" }));
     const retry = await screen.findByRole("button", { name: "Not sent. Tap to try again" });
     expect(posts).toBe(1);
 
-    fireEvent.press(retry);
-    fireEvent.press(retry); // a second tap while retrying is ignored
+    await fireEvent.press(retry);
+    await fireEvent.press(retry); // a second tap while retrying is ignored
     expect(await screen.findByText("You owe ₦440,000.00.")).toBeTruthy();
     expect(posts).toBe(2);
     expect(screen.getAllByText("How much do I owe?")).toHaveLength(1);
@@ -196,11 +196,11 @@ describe("Help: assistant chat", () => {
       }
       return undefined;
     });
-    renderWithClient(<Help />);
-    fireEvent.changeText(await screen.findByLabelText("Message"), "Send me my receipts");
-    fireEvent.press(screen.getByRole("button", { name: "Send" }));
-    fireEvent.press(screen.getByRole("button", { name: "Send" })); // double tap while in flight
-    fireEvent.press(await screen.findByRole("button", { name: "Not sent. Tap to try again" }));
+    await renderWithClient(<Help />);
+    await fireEvent.changeText(await screen.findByLabelText("Message"), "Send me my receipts");
+    await fireEvent.press(screen.getByRole("button", { name: "Send" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Send" })); // double tap while in flight
+    await fireEvent.press(await screen.findByRole("button", { name: "Not sent. Tap to try again" }));
     expect(await screen.findByText("Receipt RCT-000004 is ready.")).toBeTruthy();
     expect(posts).toBe(1);
     expect(screen.getAllByText("Send me my receipts")).toHaveLength(1);
@@ -215,10 +215,10 @@ describe("Help: assistant chat", () => {
       if (c.method === "DELETE" && c.url.endsWith(MESSAGES)) return json(204);
       return undefined;
     });
-    renderWithClient(<Help />);
+    await renderWithClient(<Help />);
     expect(await screen.findByText("Hi there")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "More options" }));
-    fireEvent.press(screen.getByRole("button", { name: "Clear chat" }));
+    await fireEvent.press(screen.getByRole("button", { name: "More options" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Clear chat" }));
     expect(alert).toHaveBeenCalledWith("Clear this chat?", expect.any(String), expect.any(Array));
     expect(await screen.findByText("Ask Homesika")).toBeTruthy();
     expect(screen.queryByText("Hi there")).toBeNull();
@@ -228,19 +228,19 @@ describe("Help: assistant chat", () => {
 
   it("shows a counter near the 2000-character limit", async () => {
     mockFetch((c) => (c.url.endsWith(HISTORY) ? json(200, history()) : undefined));
-    renderWithClient(<Help />);
+    await renderWithClient(<Help />);
     const input = await screen.findByLabelText("Message");
     expect(input.props.maxLength).toBe(2000);
-    fireEvent.changeText(input, "a".repeat(100));
+    await fireEvent.changeText(input, "a".repeat(100));
     expect(screen.queryByText(/of 2000 characters/)).toBeNull();
-    fireEvent.changeText(input, "a".repeat(1900));
+    await fireEvent.changeText(input, "a".repeat(1900));
     expect(screen.getByText("1900 of 2000 characters")).toBeTruthy();
   });
 
   it("renders in Pidgin", async () => {
     await act(() => useSession.getState().setLanguage("pcm"));
     mockFetch((c) => (c.url.endsWith(HISTORY) ? json(200, history()) : undefined));
-    renderWithClient(<Help />);
+    await renderWithClient(<Help />);
     expect(await screen.findByRole("button", { name: "Abeg how much I dey owe?" })).toBeTruthy();
     expect(screen.getByText("If na emergency, call 112 sharp sharp. Homesika no be emergency service.")).toBeTruthy();
     expect(screen.getByLabelText("Message")).toBeTruthy();
