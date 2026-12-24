@@ -17,6 +17,10 @@ type Field = "first_name" | "last_name" | "phone_number" | "referral_code";
 /** Step 1 of sign-up. Nothing is created until the code is verified. */
 export default function Register() {
   const { t } = useTranslation();
+  // Local copies: TypeScript keeps the "not null" check below inside the onPress callbacks for
+  // local consts, but not for imports once Expo's generated env types (expo-env.d.ts) are present.
+  const termsUrl = TERMS_URL;
+  const privacyUrl = PRIVACY_URL;
   const language = useSession((s) => s.language);
   const setChallenge = useAuthFlow((s) => s.setChallenge);
   // A shared invite link (homesika://register?code=K7PM2QX) fills in the friend's code.
@@ -112,17 +116,17 @@ export default function Register() {
       <Checkbox checked={accepted} onChange={setAccepted} label={t("auth.acceptTerms")}>
         <Text>{t("auth.acceptTerms")}</Text>
       </Checkbox>
-      {TERMS_URL || PRIVACY_URL ? (
+      {termsUrl || privacyUrl ? (
         <View className="flex-row flex-wrap gap-4">
-          {TERMS_URL ? (
-            <Pressable accessibilityRole="link" className="min-h-12 justify-center" onPress={() => WebBrowser.openBrowserAsync(TERMS_URL)}>
+          {termsUrl ? (
+            <Pressable accessibilityRole="link" className="min-h-12 justify-center" onPress={() => WebBrowser.openBrowserAsync(termsUrl)}>
               <Text variant="label" className="text-primary-600 underline">
                 {t("auth.termsLink")}
               </Text>
             </Pressable>
           ) : null}
-          {PRIVACY_URL ? (
-            <Pressable accessibilityRole="link" className="min-h-12 justify-center" onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)}>
+          {privacyUrl ? (
+            <Pressable accessibilityRole="link" className="min-h-12 justify-center" onPress={() => WebBrowser.openBrowserAsync(privacyUrl)}>
               <Text variant="label" className="text-primary-600 underline">
                 {t("auth.privacyLink")}
               </Text>
